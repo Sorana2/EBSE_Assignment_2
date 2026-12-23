@@ -1,0 +1,15 @@
+# for myself only
+notes_to_self.md
+
+# Python
+ebse-env/
+.venv/
+venv/
+__pycache__/
+
+# Secrets
+.env
+
+# Raw GitHub downloads
+data/raw/
+EOF

@@ -1,0 +1,2891 @@
+repo,issue_number,html_url,title,labels,body,comments_text,relevant
+sustainable-computing-io/kepler,2776,https://github.com/sustainable-computing-io/kepler/issues/2776,feat(helm): make the metrics port name configurable,good first issue; help wanted,"## What?
+
+Add a chart value for the container port name, e.g. `daemonset.port.name` (default `http`), and use it everywhere the chart refers to that port:
+
+- the container port in `templates/daemonset.yaml`
+- the default `httpGet.port` of `livenessProbe` and `readinessProbe`
+- the Service port name and `service.targetPort` default
+- the ServiceMonitor `port`
+
+## Why?
+
+Some Prometheus setups discover scrape targets by container port name instead of a ServiceMonitor. For example, the Grafana [`jsonnet-libs` pod scrape config](https://github.com/grafana/jsonnet-libs/blob/master/prometheus/scrape_configs.libsonnet) keeps only ports matching `.*-metrics`. To scrape Kepler there, users rename the port in the rendered manifests.
+
+The chart hardcodes `name: http` on the container port. The probes and `service.targetPort` refer to the port by that name, so renaming it after rendering breaks them: the readiness probe cannot resolve the port, pods never become Ready, the liveness probe restarts the container, and the Service gets no endpoints. Every consumer who renames the port has to patch four places to keep them consistent.
+
+## How?
+
+- Add `daemonset.port.name` to `values.yaml`, default `http`, so existing installs render unchanged.
+- Template the container port, probe defaults, Service port, and ServiceMonitor `port` from it.","[contributor] nikimanoledaki, 2026-11-19:
+👋 Please comment here first before picking up the issue so that we can assign the issue to someone and avoid double work. Thank you for your contributions!
+
+---
+
+[contributor] cvas22, 2026-11-20:
+I could take a stab at it.
+
+---
+
+[contributor] nikimanoledaki, 2026-11-20:
+Go for it @cvas22! Thanks :)",
+sustainable-computing-io/kepler,2334,https://github.com/sustainable-computing-io/kepler/issues/2334,[Good 1st issue] adding zread badge for kepler projects,good first issue,"I knew it's very easy and you may think I am lazy. But I want to open this chance for people who wanna to join CNCF by a PR contribution, learn and benefit.
+
+By this chance, you will go through PR process. :-)
+
+Here is the specific approach to make content change.
+1. go to https://zread.ai/sustainable-computing-io/kepler, click add a badge.
+2. copy the badge markdown and added to kepler reademe file.
+
+- [ ] kepler
+- [ ] kepler-operator","[contributor] SMC242, 2025-10-18:
+Hi there, thank you for creating this issue. I have implemented the changes with the following PRs:
+- kepler: #2340 
+- kepler-operator: [#635](https://github.com/sustainable-computing-io/kepler-operator/pull/635)",
+sustainable-computing-io/kepler,274,https://github.com/sustainable-computing-io/kepler/issues/274,"remove vendor folder and modules.txt, or at least remove github.com/onsi/ginkgo from it",,"**Is your feature request related to a problem? Please describe.**
+I would like to remove remove vendor folder and modules.txt, or latest remove github.com/onsi/ginkgo from it.
+
+**Describe the solution you'd like**
+You know, there no need to add github.com/onsi/ginkgo in vendor folder for fix it. And why we need vendor folder?
+
+**Describe alternatives you've considered**
+n/A
+
+**Additional context**
+n/A","[contributor] SamYuan1990, 2022-10-02:
+btw, we should update ginkgo to v2.
+
+---
+
+[contributor] sunya-ch, 2022-10-03:
+For the reason to keep the vendor folder, @rootfs already mentioned about it here.
+> I prefer to keep the vendor directory, in case the vendor pkgs are missing and it saves time on CI.
+https://github.com/sustainable-computing-io/kepler/pull/134#issuecomment-1238050399
+
+As long as `make test` is working, I think any case would be fine. 
+The point is to make the ginkgo binary available for running the test.
+
+---
+
+[external] marceloamaral, 2022-10-03:
+Vendor folder has only 28M, I think it is ok to keep it
+
+---
+
+[contributor] SamYuan1990, 2022-10-03:
+> For the reason to keep the vendor folder, @rootfs already mentioned about it here.
+> 
+> > I prefer to keep the vendor directory, in case the vendor pkgs are missing and it saves time on CI.
+> > [#134 (comment)](https://github.com/sustainable-computing-io/kepler/pull/134#issuecomment-1238050399)
+> 
+> As long as `make test` is working, I think any case would be fine. The point is to make the ginkgo binary available for running the test.
+
+@marceloamaral , @sunya-ch , @rootfs I can understand that we hope to keep some files 
+> in case the vendor pkgs are missing and it saves time on CI.
+but, for 
+`github.com/onsi/ginkgo` and `github.com/onsi/gomega`
+1. they are just use as test framework.
+2. ginkgo is upgrade to v2, but we still use v1
+3. we miss `github.com/onsi/gomega/gexec` at https://github.com/sustainable-computing-io/kepler/blob/main/vendor/modules.txt#L85-L96, as it doesn't have all packages.
+> the reason why I wanna to have  `github.com/onsi/gomega/gexec`, is that I wanna to have an end to end test case run at
+> - build kepler locally and run with `os.exe` 
+> - by environment value, switch test case targeting on k8s cluster, once after kepler been deployed in CI.
+
+Hence I want to remove vendor folder, or at least remove ginkgo and gomega from vendor.
+
+
+
+---
+
+[external] marceloamaral, 2022-10-03:
+I thought that the following commands would fix those problems....
+```
+go mod tidy
+go mod vendor
+```
+
+---
+
+[external] rootfs, 2022-10-03:
+run it on the current source tree, it is clean after tidy
+```console
+]# go mod tidy
+# go mod vendor
+# git status
+On branch main
+Your branch is up to date with 'origin/main'.
+
+nothing to commit, working tree clean
+```
+
+---
+
+[contributor] SamYuan1990, 2022-10-03:
+k, close this one for now.
+will use command below instead.
+```
+go mod tidy
+go mod vendor
+```",
+sustainable-computing-io/kepler,346,https://github.com/sustainable-computing-io/kepler/issues/346,Unit test is failing in macOS after enabling nvidia GPU metrics...,,"**Describe the bug**
+[Unit test](https://github.com/sustainable-computing-io/kepler/actions/runs/3361335455/jobs/5571601524#step:4:53) is failing in macOS after enabling nvidia GPU metrics...
+
+The problem is that Mac OS/BSD does not support RTLD_DEEPBIND
+
+**To Reproduce**
+make test-mac-verbose in macOS
+
+**Additional context**
+Do we really need to run the test in macOS environment?
+
+I mean, we can run the tests in containers running on top of macOS...
+Actually, that is the way I do. We don't need to run the tests directly in the macOS...
+
+This bug is impacting the PR #345","[external] marceloamaral, 2022-11-01:
+Closing this PR because the macOS use case is important to show the support of cross-building.
+
+```
+Some systems have compatibility issues with the nvidia library. 
+See https://github.com/sustainable-computing-io/kepler/issues/184
+Therefore, we can disable files that use the NVIDIA library using the ""+build gpu"" tag. 
+This means that the compiler will only include these files if the compilation has the gpu tag.
+```
+
+So, we disable gpu in the macOS test.",
+sustainable-computing-io/kepler,563,https://github.com/sustainable-computing-io/kepler/issues/563,expose irq count as optional metrics of prometheus,,"**Is your feature request related to a problem? Please describe.**
+A clear and concise description of what the problem is. Ex. I'm always frustrated when [...]
+
+currently `bpf_net_tx_irq_total` is exposed by each container when set to true in prometheus
+we should be able to do same to processes
+
+**Describe the solution you'd like**
+A clear and concise description of what you want to happen.
+
+**Describe alternatives you've considered**
+A clear and concise description of any alternative solutions or features you've considered.
+
+**Additional context**
+Add any other context or screenshots about the feature request here.","[contributor] jichenjc, 2023-03-07:
+/assign
+
+---
+
+[contributor] jichenjc, 2023-03-09:
+https://github.com/sustainable-computing-io/kepler/pull/567",
+sustainable-computing-io/kepler,925,https://github.com/sustainable-computing-io/kepler/issues/925,[multiarch] failed to build s390x image with bcc,wontfix; kind/bug,"### What happened?
+
+```
+[root@rhel88-kvm2 kepler]# ATTACHER_TAG=bcc make
+GO111MODULE=off go get -u github.com/go-bindata/go-bindata/...
+./hack/bindata.sh
+go mod tidy -v
+go mod vendor
+./automation/presubmit-tests/gofmt.sh
+Checking go format
+echo BIN_TIMESTAMP==2023-09-12T03:04:41Z
+BIN_TIMESTAMP==2023-09-12T03:04:41Z
+/usr/bin/podman build -t quay.io/sustainable_computing_io/kepler:v0.5.5-12-gfecec8b-linux-s390x-bcc \
+        -f /root/kepler/build/Dockerfile.bcc.kepler \
+        --network host \
+        --build-arg SOURCE_GIT_TAG=v0.5.5-12-gfecec8b \
+        --build-arg BIN_TIMESTAMP=2023-09-12T03:04:41Z \
+        --platform=""linux/s390x"" \
+        .
+[1/2] STEP 1/11: FROM quay.io/sustainable_computing_io/kepler_builder:ubi-9-bcc-0.26-go1.18 AS builder
+Trying to pull quay.io/sustainable_computing_io/kepler_builder:ubi-9-bcc-0.26-go1.18...
+Getting image source signatures
+Copying blob c63ff84a3f8d skipped: already exists
+Copying blob db9683e48442 skipped: already exists
+Copying blob 4bb48b5918cc skipped: already exists
+Copying blob d1e26e830404 skipped: already exists
+Copying blob a9c2d820f665 skipped: already exists
+Copying blob a51635a2fec0 skipped: already exists
+Copying blob a1f4801cdb38 skipped: already exists
+Copying blob 035005dab860 skipped: already exists
+Copying blob a2336071cbd5 done
+Copying blob 5b2c34ab4895 done
+Copying blob b072a652e984 done
+Copying config 964dd297d4 done
+Writing manifest to image destination
+Storing signatures
+[1/2] STEP 2/11: ARG BIN_TIMESTAMP
+--> 9c7bc4e26fd
+[1/2] STEP 3/11: ARG SOURCE_GIT_TAG
+--> 354202318b4
+[1/2] STEP 4/11: LABEL name=kepler-builder
+--> d4fcb7ec1df
+[1/2] STEP 5/11: ENV GOPATH=/opt/app-root GO111MODULE=on GOROOT=/usr/local/go
+--> 2d0a082841b
+[1/2] STEP 6/11: ENV PATH=$GOPATH/bin:$GOROOT/bin:$PATH
+--> 4411f1682e5
+[1/2] STEP 7/11: WORKDIR $GOPATH/src/github.com/sustainable-computing-io/kepler
+--> 9c7c1c9ac33
+[1/2] STEP 8/11: COPY . .
+--> 502f716fd91
+[1/2] STEP 9/11: RUN mkdir -p data
+exec /bin/sh: exec format error
+Error: error building at STEP ""RUN mkdir -p data"": error while running runtime: exit status 1
+make: *** [Makefile:174: build_containerized] Error 1
+```
+
+### What did you expect to happen?
+
+build successfully
+
+### How can we reproduce it (as minimally and precisely as possible)?
+
+try on different arch other than x86
+
+### Anything else we need to know?
+
+_No response_
+
+### Kepler image tag
+
+<details>
+
+</details>
+
+
+### Kubernetes version
+
+<details>
+
+```console
+$ kubectl version
+# paste output here
+```
+
+</details>
+
+
+### Cloud provider or bare metal
+
+<details>
+
+</details>
+
+
+### OS version
+
+<details>
+
+```console
+# On Linux:
+$ cat /etc/os-release
+# paste output here
+$ uname -a
+# paste output here
+
+# On Windows:
+C:\> wmic os get Caption, Version, BuildNumber, OSArchitecture
+# paste output here
+```
+
+</details>
+
+
+### Install tools
+
+<details>
+
+</details>
+
+
+### Kepler deployment config
+
+<details>
+
+For on kubernetes:
+```console
+$ KEPLER_NAMESPACE=kepler
+
+# provide kepler configmap
+$ kubectl get configmap kepler-cfm -n ${KEPLER_NAMESPACE} 
+# paste output here
+
+# provide kepler deployment description
+$ kubectl describe deployment kepler-exporter -n ${KEPLER_NAMESPACE} 
+```
+
+For standalone:
+# put your Kepler command argument here
+
+</details>
+
+
+### Container runtime (CRI) and version (if applicable)
+
+<details>
+
+</details>
+
+
+### Related plugins (CNI, CSI, ...) and versions (if applicable)
+
+<details>
+
+</details>","[contributor] jichenjc, 2023-09-12:
+I am guessing those images are not multi-arch safe now...
+
+```
+FROM quay.io/sustainable_computing_io/kepler_builder:ubi-9-bcc-0.26-go1.18 as builder
+
+# build image
+FROM quay.io/sustainable_computing_io/kepler_base:ubi-9-bcc-0.26
+```
+
+---
+
+[contributor] jichenjc, 2023-09-12:
+this apply to libbpf as well , offline aligned with @SamYuan1990 ,this is related to #587",
+sustainable-computing-io/kepler,1680,https://github.com/sustainable-computing-io/kepler/issues/1680,Update the data weight to point to latest models,stale,"Currently, the Kepler data weights point to older models that are trained on the older Kepler version. With the new Kepler release, we should also update the model weight so that when Kepler is packaged it make use of latest models that are available when run on VM","[contributor] vprashar2929, 2024-09-13:
+@sthaha Are we good to close this? https://github.com/sustainable-computing-io/kepler/commits/main/data/model_weight",
+sustainable-computing-io/kepler,2669,https://github.com/sustainable-computing-io/kepler/issues/2669,chore: upgrade to Go 1.27.3,,"Follow-up to https://github.com/sustainable-computing-io/kepler/issues/2649
+
+* Bump go.mod to go 1.27.3, since 1.27.0 has vulns. 
+* Follow a similar implementation to https://github.com/sustainable-computing-io/kepler/pull/2653
+
+Feel free to leave a comment here to be assigned to this issue. Thanks!","[contributor] chinmaychahar, 2026-10-26:
+Hey @nikimanoledaki, I can take this up! 
+
+I can start working on this by 10/27, if you could assign me. TIA!
+
+---
+
+[contributor] nikimanoledaki, 2026-10-26:
+Great, thanks @chinmaychahar! 
+
+---
+
+[contributor] chinmaychahar, 2026-10-27:
+Hey @nikimanoledaki, I started on this. Bumping go.mod to 1.27.3 builds and tests fine, but golangci-lint v2.13.2 breaks with a typecheck error (""export data version 5 is greater than maximum supported version 4""), since its x/tools can't read 1.27.3's export data.
+
+Is it okay to bump golangci-lint to v2.14.0 in .pre-commit-config.yaml and pr-checks.yaml as part of this PR? Lemme know
+
+
+---
+
+[contributor] nikimanoledaki, 2026-10-28:
+@chinmaychahar yeah that's totally fine, thank you!
+
+---
+
+[contributor] nikimanoledaki, 2026-10-30:
+Hi @chinmaychahar, we'll need to ship this as soon as possible since it relates to vulns. Are you able to contribute this? No worries if not!!
+
+---
+
+[contributor] andrearcaina, 2026-10-31:
+Hi @nikimanoledaki, @chinmaychahar, I'd be happy to help with this, whether if it's picking up from a branch being worked on or taking over. No stress if you're almost done the PR, but I'd be happy to help!
+
+---
+
+[contributor] chinmaychahar, 2026-10-31:
+I'm almost done with local changes, raising a PR
+
+---
+
+[contributor] chinmaychahar, 2026-10-31:
+Hey @nikimanoledaki, opened #2704 for this. CI needs a workflow approval to run
+
+---
+
+[contributor] nikimanoledaki, 2026-10-31:
+thank you @chinmaychahar!! 
+
+thanks @andrearcaina too
+
+---
+
+[contributor] chinmaychahar, 2026-11-02:
+Also @nikimanoledaki on this PR the only failure is the TestProportionalPowerAttribution e2e - looks like a flake. Could you re-run it and take a look when you get a chance? TIA!",
+sustainable-computing-io/kepler,366,https://github.com/sustainable-computing-io/kepler/issues/366,scalability and performance tests to evaluate kepler's resource usage and scrape latency under high and low workload,wontfix,"marceloamaral: I can help since I was already starting by including some latency information in the code.
+Btw, performance and scalability analysis was my main role in the Kubevirt project.
+
+We will need to define what is high and low workload.
+I currently have a single node cluster, what cluster size will we target?","[external] rootfs, 2022-11-08:
+#365 
+
+---
+
+[external] marceloamaral, 2022-11-15:
+Initial performance analysis test is in #391.
+
+---
+
+[external] marceloamaral, 2022-11-15:
+The PRs #381 and #392 are related to this issue.
+
+---
+
+[external] marceloamaral, 2022-11-29:
+The PR #427 introduces a 2.4X performance improvement for Kepler regarding the CPU profiling.
+
+---
+
+[external] marceloamaral, 2023-05-18:
+Closing this after we have introduced some performance improvements.",
+sustainable-computing-io/kepler,2197,https://github.com/sustainable-computing-io/kepler/issues/2197,Add example for minimal build-manifest deployment without Prometheus for Kind,kind/documentation,"### Which document would you like to address?
+
+[deploying-kepler-on-a-local-kind-cluster](https://sustainable-computing.io/installation/kepler/#deploying-kepler-on-a-local-kind-cluster)
+
+### What is the issue?
+
+The current documentation for deploying Kepler using `make build-manifest` on Kind only provides an example with Prometheus enabled:
+
+```bash
+make build-manifest OPTS=""PROMETHEUS_DEPLOY""
+kubectl apply -f _output/generated-manifest/deployment.yaml
+```
+
+This forces users into a full monitoring stack, even when they only need basic exporter functionality without Prometheus.
+
+### How do you suggest this is fixed?
+
+Add a ""Minimal deployment (no Prometheus)"" section under the “Deploying Kepler on Kind”.
+
+```bash
+git clone --depth 1 https://github.com/sustainable-computing-io/kepler.git
+cd kepler
+make build-manifest OPTS=""""
+kubectl apply -f _output/generated-manifest/deployment.yaml
+```
+
+Clarify that omitting PROMETHEUS_DEPLOY fully skips ServiceMonitor/RBAC/etc.
+
+Thank you for considering this enhancement!",,
+sustainable-computing-io/kepler,818,https://github.com/sustainable-computing-io/kepler/issues/818,make: *** No rule to make target 'build_rpm'.,kind/bug,"### What happened?
+
+The Release workflow is failing with the error
+```
+make: *** No rule to make target 'build_rpm'.
+```
+
+
+
+### What did you expect to happen?
+
+rpm to be built
+
+### How can we reproduce it (as minimally and precisely as possible)?
+
+Run Release action 
+https://github.com/sustainable-computing-io/kepler/actions/runs/5624147749
+
+### Anything else we need to know?
+
+Logs https://github.com/sustainable-computing-io/kepler/actions/runs/5624147749/job/15241670847
+
+### Kepler image tag
+
+<details>
+latest
+</details>
+
+
+### Kubernetes version
+
+<details>
+
+```console
+$ kubectl version
+# paste output here
+```
+
+</details>
+
+
+### Cloud provider or bare metal
+
+<details>
+
+</details>
+
+
+### OS version
+
+<details>
+
+```console
+# On Linux:
+$ cat /etc/os-release
+# paste output here
+$ uname -a
+# paste output here
+
+# On Windows:
+C:\> wmic os get Caption, Version, BuildNumber, OSArchitecture
+# paste output here
+```
+
+</details>
+
+
+### Install tools
+
+<details>
+
+</details>
+
+
+### Kepler deployment config
+
+<details>
+
+For on kubernetes:
+```console
+$ KEPLER_NAMESPACE=kepler
+
+# provide kepler configmap
+$ kubectl get configmap kepler-cfm -n ${KEPLER_NAMESPACE} 
+# paste output here
+
+# provide kepler deployment description
+$ kubectl describe deployment kepler-exporter -n ${KEPLER_NAMESPACE} 
+```
+
+For standalone:
+# put your Kepler command argument here
+
+</details>
+
+
+### Container runtime (CRI) and version (if applicable)
+
+<details>
+
+</details>
+
+
+### Related plugins (CNI, CSI, ...) and versions (if applicable)
+
+<details>
+
+</details>","[contributor] jichenjc, 2023-07-24:
+I tried locally seems same result 
+
+```
+[root@jitest42 kepler]# make containerized_build_rpm
+/bin/podman run --rm \
+        -v /root/kepler/bpfassets/libbpf:/kepler:Z -w /kepler -v /root/kepler/bpfassets/libbpf/_output/rpmbuild:/root/rpmbuild \
+        -e _VERSION_= -e _RELEASE_= -e _ARCH_= \
+        -e _TIMESTAMP_=""Mon Jul 24 05:27:49 UTC 2023"" -e _COMMITTER_= -e  _CHANGELOG_= \
+        -e GOROOT=/usr/local/go -e PATH=/usr/share/Modules/bin:/usr/local/sbin:/sbin:/bin:/usr/sbin:/usr/bin:/root/bin:/usr/local/go/bin:./test-bin:/usr/local/go/bin \
+        quay.io/sustainable_computing_io/kepler_builder:ubi-8.6-bcc-0.24-go1.18 \
+        make build_rpm
+make: *** No rule to make target 'build_rpm'.  Stop.
+make: *** [Makefile:232: containerized_build_rpm] Error 2
+
+```",
+sustainable-computing-io/kepler,265,https://github.com/sustainable-computing-io/kepler/issues/265,podName without ns?,,"**Describe the bug**
+A clear and concise description of what the bug is.
+
+we can have same name pod 
+```
+# kubectl get pods -A | grep counter
+default       counter                                    1/1     Running   1 (47h ago)   2d13h
+n1            counter                                    1/1     Running   0             8s
+
+```
+but https://github.com/sustainable-computing-io/kepler/blob/main/pkg/collector/reader.go#L133
+seems we only honor the podname , is this on purpose design? 
+**To Reproduce**
+Steps to reproduce the behavior:
+1. Go to '...'
+2. Click on '....'
+3. Scroll down to '....'
+4. See error
+
+**Expected behavior**
+A clear and concise description of what you expected to happen.
+
+**Screenshots**
+If applicable, add screenshots to help explain your problem.
+
+**Desktop (please complete the following information):**
+ - OS: [e.g. iOS]
+ - Browser [e.g. chrome, safari]
+ - Version [e.g. 22]
+
+**Smartphone (please complete the following information):**
+ - Device: [e.g. iPhone6]
+ - OS: [e.g. iOS8.1]
+ - Browser [e.g. stock browser, safari]
+ - Version [e.g. 22]
+
+**Additional context**
+Add any other context about the problem here.","[external] rootfs, 2022-09-29:
+nice catch! This needs another checking. In an [early implementation](https://github.com/sustainable-computing-io/kepler/blob/3887805f2a85848d4b75ece67e60ace1feab759c/pkg/collector/reader.go#L116-L120), the map is indexed by `podName-namespace`. 
+
+---
+
+[external] rootfs, 2022-09-29:
+@jichenjc you like to stand up a fix and test case?
+
+---
+
+[contributor] jichenjc, 2022-09-30:
+yes, I can give a try
+
+---
+
+[external] marceloamaral, 2022-09-30:
+Nice catch, we need to use maybe the pod ID instead in the pod name in the structure 
+Regarding the prometheus metric, it has the pod name and namespace labels
+
+---
+
+[contributor] jichenjc, 2022-09-30:
+I tried to add a PR and I think the best fit would be pod ID ,but looks like we are using [1] for containerID but I think it can't be used as we are looking for podID, do we have any reference that I can steadily get a pod ID? @rootfs @marceloamaral 
+or I can actually use `namespace/podname` so it will anyway help as well (and maybe better due to smaller footprint than a long pod ID ..?
+
+
+
+[1] https://github.com/sustainable-computing-io/kepler/blob/main/pkg/podlister/resolve_container.go#L168
+
+
+
+
+---
+
+[external] rootfs, 2022-09-30:
+@jichenjc `podName` is the map key, once the cGroupID/PID is resolve and `ppodName` is known, we don't need `containerID`.  If you use `namespace/podname`, that looks a good PodID. There is a length limit of namespace and pod name. In the very unfortunate case of long names, a SHA will be a good to go.
+
+---
+
+[external] marceloamaral, 2022-10-03:
+We could add the podID in the container info structure:
+https://github.com/sustainable-computing-io/kepler/blob/main/pkg/podlister/resolve_container.go#L141
+And them, we can have a function to get the podID
+
+---
+
+[contributor] jichenjc, 2022-10-04:
+@marceloamaral you mean use the `i` https://github.com/sustainable-computing-io/kepler/blob/main/pkg/podlister/resolve_container.go#L137 to be pod id ? 
+
+I actually checked 
+https://github.com/sustainable-computing-io/kepler/blob/6d334c689d13cdefdee2b443e07c4a39ba8b42b8/vendor/k8s.io/api/core/v1/types.go#L3962
+
+both PodSpec and PodStatus seems doesn't have `id` field can be used .. 
+
+so I will follow `namespace/podname` case based on @rootfs 's suggestion and update it (after our holiday).. thanks
+
+
+
+---
+
+[external] marceloamaral, 2022-10-05:
+@jichenjc Actually you can have the pod ID from the metadata as follow:
+```
+podID := (*pods)[i].ObjectMeta.UID
+```
+
+I think it is better to use a definitive solution that will not have any problem in the future....
+
+---
+
+[contributor] jichenjc, 2022-10-05:
+ok,then this comes to uuid of the pod :) , will do a quick test, thank ~
+
+---
+
+[external] marceloamaral, 2022-10-13:
+This will actually be fixed by #287",
+sustainable-computing-io/kepler,837,https://github.com/sustainable-computing-io/kepler/issues/837,Grafana Dashboard - slow refresh with all namespaces,wontfix; kind/bug,"### What happened?
+
+Installed Kepler and Grafana dashboard on a ROSA OCP 4.11.34 cluster (customer test cluster). The dashboard install was using the script in manifests/config/dashboard.
+
+When all namespaces selected the dashboard never refreshes so we get no / incomplete data. If a single namespace is selected e.g. Kepler that data refreshes / displays correctly. 
+
+
+
+### What did you expect to happen?
+
+For the dashboard to refresh in reasonable time with all namespaces selected. 
+
+I have tried on demo.redhat.com ROSA cluster and dashboard refresh was acceptable. 
+
+### How can we reproduce it (as minimally and precisely as possible)?
+
+I tried on demo.redhat.com ROSA cluster and could not recreate. Its a solid issue on the customer cluster. 
+
+### Anything else we need to know?
+
+We need not change any manifest setting for dashboard install. Looking at the grafana pods in the kepler namespace they do not look to be consuming significant resources. The dashboard was running on Chrome / Windows. In my tests I am using Chrome/OSX. I will confirm OCP version of my test ROSA cluster, I think it was 4.12. 
+
+
+
+### Kepler image tag
+
+:latest - manifest install of kepler used rather than operator as operator install failed. 
+
+
+### Kubernetes version
+
+
+1.24
+
+### Cloud provider or bare metal
+
+AWS ROSA
+
+### OS version
+
+<details>
+
+```console
+# On Linux:
+$ cat /etc/os-release
+# paste output here
+$ uname -a
+# paste output here
+
+# On Windows:
+C:\> wmic os get Caption, Version, BuildNumber, OSArchitecture
+# paste output here
+```
+
+</details>
+
+
+### Install tools
+
+<details>
+
+</details>
+
+
+### Kepler deployment config
+
+<details>
+
+For on kubernetes:
+```console
+$ KEPLER_NAMESPACE=kepler
+
+# provide kepler configmap
+$ kubectl get configmap kepler-cfm -n ${KEPLER_NAMESPACE} 
+# paste output here
+
+# provide kepler deployment description
+$ kubectl describe deployment kepler-exporter -n ${KEPLER_NAMESPACE} 
+```
+
+For standalone:
+# put your Kepler command argument here
+
+</details>
+
+
+### Container runtime (CRI) and version (if applicable)
+
+<details>
+
+</details>
+
+
+### Related plugins (CNI, CSI, ...) and versions (if applicable)
+
+<details>
+
+</details>","[external] AdrianHammond, 2023-07-27:
+My testing was on a 4.13.4 ROSA cluster
+
+---
+
+[contributor] husky-parul, 2023-07-27:
+Do you mean that if you select by namespaces individually you see the power metrics but not if you select all namespaces?
+If you are getting metrics for namespaces individually that means kepler is exporting metrics fine and maybe Grafana is getting overwhelmed by the data. 
+
+So just wanted to make sure if you are getting power metrics from Kepler for all namespaces (when selected individually)
+
+Also curious how was Grafana deployed on ROSA? Is it a community operator? 
+
+---
+
+[external] AdrianHammond, 2023-07-27:
+Hi Parul, 
+
+Yes, individual namespaces we see the data. When we look at all namespaces we don't see the data. 
+
+We used this [script](https://github.com/sustainable-computing-io/kepler/blob/main/manifests/config/dashboard/deploy-grafana.sh) to install the dashboard. 
+
+---
+
+[external] AdrianHammond, 2023-07-28:
+@husky-parul 
+
+As requested we checked the datasource config and it tested okay.
+
+Just to confirm the cluster has 175 namespaces, 773 pods
+
+Thanks Adrian
+
+---
+
+[external] rootfs, 2023-07-29:
+having all namespaces listed doesn't scale well. We can use `topk` function in grafana to list only the top namespaces to avoid rendering complicated dashboard. I used it in one previous dashboard [here](https://github.com/redhat-et/kepler-carbon-intensity-integration/blob/main/singular/openshift-kepler-integration.json#L127)
+
+---
+
+[external] AdrianHammond, 2023-07-31:
+@rootfs @husky-parul  - I am going to suggest that customer tries this [version](https://github.com/AdrianHammond/kepler/blob/topk-dashboard/manifests/config/dashboard/04-grafana-dashboard.yaml) of the standard dashboad which has kepler a default namespace and calculates CO2 for top10 namespaces. 
+
+
+
+---
+
+[external] rootfs, 2023-07-31:
+@AdrianHammond the CO2 dashboard has to ingest the CO2 metrics with kepler. But we can use the similar `topk` function in the kepler dashboard to help reduce the rendering overhead.
+
+---
+
+[external] AdrianHammond, 2023-07-31:
+thanks for feedback @rootfs  - I will let you know feedback when I receive it. I used topk to reduce the processing for the carbon part of the dashboard
+
+---
+
+[external] AdrianHammond, 2023-08-01:
+@husky-parul @rootfs feedback from customer is that demo dashboard renders now that we have reduced amount of data using topk
+
+---
+
+[external] rootfs, 2023-08-01:
+@AdrianHammond that's great! Do you happen to have a fix? We are happy to merge it any time!
+
+---
+
+[external] AdrianHammond, 2023-08-01:
+@rootfs  - I do have a fix, let me review / tidy-up and I will raise a PR
+
+---
+
+[external] AdrianHammond, 2023-08-01:
+@rootfs  - here is the PR #852",
+sustainable-computing-io/kepler,119,https://github.com/sustainable-computing-io/kepler/issues/119,"Dashboard issues - Datasource not found, OpenShift installation URLs are incorrect",,"**Describe the bug**
+Importing Grafana dashboard with process found in manifests/openshift/dashboard 04-grafana-dashboard.yaml fails due to changes introduced in #116. The URL inside no longer exists.
+
+When dashboard is imported by hand to avoid the previous issue, several datasource errors are thrown by Grafana, related to the dashboard being non-standarized (has hardcoded Prometheus UIDs). In PR #118 I have proposed the necessary changes, but these may only be a subset. It would be good to further test this for repeated deployments of dashboard.
+
+**To Reproduce**
+1. Try importing dashboard by running ./manifests/openshift/03-grafana-datasource-define.sh & oc create -f manifests/openshift/04-grafana-dashboard.yaml
+2. Import grafana-dashboard/Kepler-Exporter.json by hand to Grafana
+3. Review errors which are thrown by Grafana when trying to populate Dashboard options and other data
+
+**Expected behavior**
+- It is possible to create the dashboard using 03-grafana-datasource-define.sh & oc create -f manifests/openshift/04-grafana-dashboard.yaml commands 
+- Loading the dashboard in a generic deployment is possible and doesn't cause any errors, working properly
+
+**Screenshots**
+![kepler-errors](https://user-images.githubusercontent.com/43238042/187466494-3447f838-c6ff-4d58-beb3-37863883fe06.jpg)
+
+**Desktop**
+- OpenShift 4.11 cluster","[external] Feelas, 2022-09-27:
+Closing since this is not up to date due to many changes in dashboard.",
+sustainable-computing-io/kepler,1713,https://github.com/sustainable-computing-io/kepler/issues/1713,Add README for mock-acpi workflow,stale,"A README would be nice to have which gives an overview of how the workflow is being triggered and how to make changes and test them, especially the ansible part explaining what it does and how it is being used in the workflow.",,
+sustainable-computing-io/kepler,2195,https://github.com/sustainable-computing-io/kepler/issues/2195,Aggregate Zones fails to provide path information.,stale,"Yes, since we can't point to single path, I thought an easy way to identify aggregated, is to set Path as aggregated. We definitely can improve this by finding the common part of the parts and replacing the difference with a regex.
+Or by simply adding the paths into a single string.
+
+ I will add an issue for us to fix this later.
+
+_Originally posted by @sthaha in https://github.com/sustainable-computing-io/kepler/pull/2183#discussion_r2181204231_",,
+sustainable-computing-io/kepler,659,https://github.com/sustainable-computing-io/kepler/issues/659,OpenTelemetry deployment or API integration,kind/feature,"For deployment integration, evaluate the architecture of metrics -> telemetry adapter
+For API integration, evaluate telemetry client scalability in kepler","[contributor] SamYuan1990, 2023-05-14:
+for api migration, maybe we need to double check if open telemetry supports all kinds of kepler metrics today. 
+as I found Summaries type of metrics is marked as legacy in [openTelemetry](https://github.com/open-telemetry/opentelemetry-go/issues/4088) without migration guide.
+
+---
+
+[external] rootfs, 2023-05-30:
+meeting 30: implement otel api client in kepler and emit telemetry directly. Hopefully there is a way to convert metrics to telemetry. @husky-parul will take the first try.
+
+previous discussion is here
+https://github.com/sustainable-computing-io/kepler/issues/97
+
+---
+
+[external] marceloamaral, 2023-05-31:
+Just verified and we can export OpenTelemetric metrics and then by using [OpenTelemetry Collector](https://opentelemetry.io/docs/collector/) we can also expose metrics to Prometheus.
+
+Therefore If the user has OpenTelemetry Collector deployed in the Cluster, Kepler does not need to export Prometheus metrics.
+
+So we need to make it configurable and avoid duplications. That is, if OpenTelemetry metrics are enabled, we should disable Prometheus metrics and vice-versa.
+
+---
+
+[contributor] husky-parul, 2023-07-16:
+**Recap**
+
+Towards our migration to [OpenTelemetry Mterics](https://opentelemetry.io/docs/concepts/signals/metrics/) from Prometheus metrics to allow vendor- and tool-agnostic [observability](https://opentelemetry.io/docs/concepts/observability-primer/#what-is-observability)
+I did an initial POC of instrumenting an exporter using OTEL SDK and collecting metrics using otel collector and dashboard using grafana [(poc example)](https://github.com/uptrace/opentelemetry-go-extra/tree/main/example/prometheus)
+
+Before starting with the migration I was looking into kepler code to identify metrics type. So far I see kepler uses only `Counters` and `Gauge`  
+https://github.com/sustainable-computing-io/kepler/blob/main/pkg/collector/prometheus_process_collector.go#L30
+ 
+ Otel SDK supports [Synchronous Counter and Asynchronous GaugeObserver](https://opentelemetry.io/docs/concepts/signals/metrics/#metric-instruments). They have highlights a point about [GaugeObserver](https://uptrace.dev/opentelemetry/metrics.html#gaugeobserver):
+ >For GaugeObserver timeseries, backends usually display the last value and don't allow to sum different timeseries together.
+
+It should not affect our implementation though. 
+@rootfs @marceloamaral @sunya-ch @SamYuan1990 @bertysentry
+
+
+
+---
+
+[external] bertysentry, 2023-07-17:
+This is awesome @husky-parul! WRT metric types, make sure to use *Gauge* only for metrics that are usually not summable (additive), like temperature, ratios, etc. For other metrics that move ""up and down"", like measured electrical power, you should use [UpDownCounter](https://opentelemetry.io/docs/specs/otel/metrics/api/#asynchronous-updowncounter). See [OpenTelemetry Supplementary Guidelines](https://opentelemetry.io/docs/specs/otel/metrics/supplementary-guidelines/) about this.
+
+---
+
+[contributor] husky-parul, 2023-07-17:
+I am proposing the following. @sustainable-computing-io/maintainer please TAL. Let me know if you have any questions.
+
+
+![design](https://github.com/husky-parul/otel-observability/blob/main/dsign.png?raw=true)
+
+**Components**
+
+Instrumentation: 
+Kepler instrumented using the OTEL SDK to collect metrics.
+
+OTEL Collector: 
+The OTEL collector receives the exported metrics data from the instrumented applications. The collector acts as an intermediary component that processes and routes the telemetry data to the appropriate destinations.
+**_For Kepler we are going to support OpenTelemetry protocol (OTLP), to receive data from the instrumented applications._**
+
+Exporters: 
+The OTEL collector will utilize OTEL exporters to send metrics data to backends. 
+We are currently using Prometheus as backend but other options include InfluxDB, ElasticSearch.
+We will be using OTEL Prometheus Exporter with Grafana
+These exporters convert the collected metrics into a format that Grafana can understand and consume. 
+
+Data Storage: 
+The exported metrics data is stored  in Prometheus. 
+
+Grafana Data Source: 
+Grafana will configure to connect to the Prometheus data storage backend where the metrics data is stored. 
+Connection is established through the Prometheus data source within Grafana. 
+
+Visualization in Grafana:
+Grafana can query the metrics data from the storage backend and create visualizations based on the collected metrics. 
+
+
+---
+
+[external] bertysentry, 2023-07-18:
+When using the Prometheus exporter, I recommend enabling the normalization of metric names with this flag: `--feature-gates=pkg.translator.prometheus.NormalizeName`. Otel metric names will be [normalized as described here](https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/pkg/translator/prometheus)
+
+---
+
+[external] rootfs, 2023-07-19:
+@husky-parul this looks great! Look forward to this happening!
+
+---
+
+[external] marceloamaral, 2023-07-21:
+Looks good to me! Thanks for working on this!
+
+---
+
+[external] brunobat, 2023-09-19:
+I don't think this is stale.
+This issue should get more attention as OTel is quickly becoming the de-facto standard to export telemetry everywhere.
+
+---
+
+[contributor] husky-parul, 2023-09-19:
+It is not stale. I am working on this and a demo/PR is WIP.
+
+---
+
+[external] bertysentry, 2023-09-19:
+Also good news: future version of Prometheus will be capable of ingesting Otel metrics, and the mechanism to translate Otel metrics to Prometheus metrics is the one I mentioned [earlier](https://github.com/sustainable-computing-io/kepler/issues/659#issuecomment-1641122915).
+
+---
+
+[external] rootfs, 2023-09-21:
+thank you @bertysentry for the info! We are going to make this happen in the next release milestone. Stay tuned!
+
+---
+
+[external] frzifus, 2023-09-29:
+@husky-parul that https://github.com/sustainable-computing-io/kepler/issues/659#issuecomment-1638153081 is great. Do you already have some updates?
+
+@rootfs Just out of curiosity, is there a timeline for the next milestone?
+
+---
+
+[contributor] husky-parul, 2023-10-02:
+Thanks for sharing the information. 
+
+> Just out of curiosity, is there a timeline for the next milestone?
+
+@frzifus Otel integration will be part of our next release which will be part of 0.7 in this case. Our releases takes place every 6 months, so it will be happening in Q1 of 2024
+
+---
+
+[contributor] SamYuan1990, 2024-02-11:
+are we done for this ticket? @rootfs
+
+---
+
+[external] gyliu513, 2024-03-05:
+Any documentation for using otel to collect metrics from kepler? Thanks
+
+---
+
+[contributor] husky-parul, 2024-03-07:
+https://github.com/husky-parul/otel-observability
+
+Please try this. We haven’t merged this doc into Kepler website yet.
+Thanks
+
+---
+
+[external] locomundo, 2025-04-29:
+Has the OTel integration been implemented and released in Kepler?",
+sustainable-computing-io/kepler,299,https://github.com/sustainable-computing-io/kepler/issues/299,Add flag to enable VM deployment during CI,wontfix,"**Is your feature request related to a problem? Please describe.**
+A clear and concise description of what the problem is. Ex. I'm always frustrated when [...]
+
+https://github.com/sustainable-computing-io/kepler/pull/294#issuecomment-1278354596
+
+I am very curious why the current deployment can pass in CI ,though @marceloamaral @rootfs 
+
+**Describe the solution you'd like**
+A clear and concise description of what you want to happen.
+
+**Describe alternatives you've considered**
+A clear and concise description of any alternative solutions or features you've considered.
+
+**Additional context**
+Add any other context or screenshots about the feature request here.","[external] marceloamaral, 2022-10-14:
+The PR #294 does not deploy Kepler to nodes that have the label:
+`feature.node.kubernetes.io/cpu-cpuid.HYPERVISOR`
+
+So, as I mentioned, this is very specific to someone's infrastructure....
+This means that other infrastructures, even if they are running on top of VMs, may not have this label...
+
+---
+
+[external] rootfs, 2022-10-14:
+cc @ruomengh 
+
+---
+
+[contributor] jichenjc, 2022-10-16:
+Added a couple of comments in #294 
+in summary, I think we should agree there before we do any actions here
+
+---
+
+[external] ruomengh, 2022-10-17:
+Actually this depends on NFD (node feature discovery) and this NFD works for x86 architecture only. Please refer to https://kubernetes-sigs.github.io/node-feature-discovery/v0.11/get-started/features.html#arm-cpuid-flags-partial-list
+This could affect environments which don't have NFD deployed or which are not x86.
+
+---
+
+[contributor] jichenjc, 2022-10-17:
+yes, I found that and commented in #294 with exactly same thing you described
+
+I am not sure whether we need introduce such dependency and deployment for such minor feature 
+happy to get folks to comment...
+
+---
+
+[external] marceloamaral, 2023-05-18:
+I am closing this issue since we agreed to not add such a flag.
+But we can open it again if needed.",
+sustainable-computing-io/kepler,1428,https://github.com/sustainable-computing-io/kepler/issues/1428,Keep ginkgo versions in sync,kind/feature,"### What would you like to be added?
+
+Per comment on #1413 
+
+> unrelated to this PR, but go.mod already uses ginkgo 2.15
+
+The ginkgo version in the Makefile doesn't match what's in go.mod.
+We may have referred to this in other places too.
+
+### Why is this needed?
+
+Consistent development environment.",,
+sustainable-computing-io/kepler,1008,https://github.com/sustainable-computing-io/kepler/issues/1008,Bugs about VM metrics,kind/bug,"### What happened?
+
+I saw kepler support to capture vm process metrics. I tried it and met so many bugs, I don't know how it can the pass the CI successfully....
+
+1. not mount the /var/run/libvirt, which means it is impossible for kepler to obtain vm information on the host. 
+2. path join error https://github.com/sustainable-computing-io/kepler/blob/8c8dab40d82fcc952f2c00651c87470c7d868dfa/pkg/libvirt/resolve_vm.go#L35
+```
+I1017 02:22:25.436020       1 resolve_vm.go:41] fullPath: /proc/%s/task/proc/%s/task
+```
+3. not exclude libvirt `driver.pid`
+https://github.com/sustainable-computing-io/kepler/blob/8c8dab40d82fcc952f2c00651c87470c7d868dfa/pkg/libvirt/resolve_vm.go#L70
+
+.....
+
+I can help to fix these bugs, but I found this part of the code will be refactored in the near feature. 
+
+@aharivel @marceloamaral Any update https://github.com/sustainable-computing-io/kepler/pull/931?
+
+### What did you expect to happen?
+
+None
+
+### How can we reproduce it (as minimally and precisely as possible)?
+
+None
+
+### Anything else we need to know?
+
+_No response_
+
+### Kepler image tag
+
+<details>
+
+</details>
+ 
+
+### Kubernetes version
+
+<details>
+
+```console
+$ kubectl version
+# paste output here
+```
+
+</details>
+ None
+
+### Cloud provider or bare metal
+
+<details>
+
+</details>
+ None
+
+### OS version
+
+<details>
+
+```console
+# On Linux:
+$ cat /etc/os-release
+# paste output here
+$ uname -a
+# paste output here
+
+# On Windows:
+C:\> wmic os get Caption, Version, BuildNumber, OSArchitecture
+# paste output here
+```
+
+</details>
+
+
+### Install tools
+
+<details>
+
+</details>
+
+
+### Kepler deployment config
+
+<details>
+
+For on kubernetes:
+```console
+$ KEPLER_NAMESPACE=kepler
+
+# provide kepler configmap
+$ kubectl get configmap kepler-cfm -n ${KEPLER_NAMESPACE} 
+# paste output here
+
+# provide kepler deployment description
+$ kubectl describe deployment kepler-exporter -n ${KEPLER_NAMESPACE} 
+```
+
+For standalone:
+# put your Kepler command argument here
+
+</details>
+
+
+### Container runtime (CRI) and version (if applicable)
+
+<details>
+
+</details>
+
+
+### Related plugins (CNI, CSI, ...) and versions (if applicable)
+
+<details>
+
+</details>","[contributor] aharivel, 2023-10-17:
+Hi @LeiZhou-97 ,
+Did you try it by installing Kepler via the RPM ?
+If not you may encounter problem with path that are absolute to the Host compute. 
+
+Is driver.pid process of Libvirt not consuming any power ? if so, I guess it has to be reported. 
+
+The refactoring code will happen as soon as possible but is not yet started. 
+
+---
+
+[contributor] LeiZhou-97, 2023-10-17:
+Hi @aharivel,
+Thanks for the response.
+
+1. No, I deploy kepler by manifests. I tried to mount /var/run/libvirt and /proc manually, it still has a bug. This seems to be caused by a problem with your code logic.
+
+```go
+        if procPath != """" {
+                // extraPath=/proc/%s/task; procPath=/proc/%s/task
+		fullPath = filepath.Join(extraPath, procPath)
+	} else {
+		fullPath = procPath
+	}
+```
+
+2. I agree with you that the power of driver process should be reported, but I just mean `driver.pid` should not be included in the vm metrics.
+
+I can fix these bugs or fix them yourself, but I don't know if the code will be refactored soon, so these fixes will be meaningless.
+
+---
+
+[contributor] aharivel, 2023-10-17:
+If you have an easy / quick fix for the problem you describe in 1. then you can submitted a bug fix. Otherwise I'll try to fix it next week. 
+
+About 2. I imagined that if a user want to know how the consumption of everything related to VM is, it has to include the VM-1+ VM-2+ ... + driver. Then to do so it is easier to already have the driver process in the VM metrics. It is just a question of filtering the name. Maybe the naming is bad then ? ""driver"" should be ""libivrt"" ? 
+
+The refactorisation will happen not before next month and maybe more end of next month. If there are any easy/quick fix that prevent people not to fall into your bug during that time I think that worth doing it. 
+
+---
+
+[external] marceloamaral, 2023-10-17:
+@LeiZhou-97, I am currently in the process of refactoring the code. However, as pointed out by @aharivel, it might be good to consider implementing some quick fixes.
+
+In relation to the VM libivrt process, the refactoring will aggregate all processes within the VM cgroup, including not only the ibvirt but also any other processes associated with the VM itself.
+
+---
+
+[contributor] aharivel, 2023-10-17:
+@marceloamaral looking forward to your re-factorization !
+I planned to do so next month after my current work on QEMU but I will just wait on your patch and see.  
+I might propose a patch to add a vCPU field in the VM metrics for better visibility of the workload threads.
+Some fields like Telco uses CPU pinning / isolation for specific heavy task and it could be interesting to be able to filter it easily in Grafana to monitor the power consumption.",
+hubblo-org/scaphandre,47,https://github.com/hubblo-org/scaphandre/issues/47,Broken tutorial link on website homepage,bug; documentation,"## Bug description
+
+On the page https://hubblo-org.github.io/scaphandre/index.html, the `tutorials` link points to a 404
+https://hubblo-org.github.io/scaphandre/tutorials/overview.html
+
+## To Reproduce
+
+Navigate to the website, and click the link of course :)
+
+## Screenhost
+
+![image](https://user-images.githubusercontent.com/18591372/103815493-490da400-5018-11eb-9245-22e198fc627d.png)","[contributor] bpetit, 2021-01-07:
+Hi,
+
+Thanks for the warning. It seems to me this may be due to some old cache as this page has been moved. If I go to the doc I don't see it as a link.
+
+Please note that the doc is still being built and not yet merged in master. So some changes should still be made before it happens.    
+
+---
+
+[contributor] bpetit, 2021-01-12:
+@Pixep do you see the documentation correctly now ?
+
+---
+
+[external] Pixep, 2021-01-12:
+Hey, still the same issue. But I believe it is more a broken link issue on the home page, because the links from the home page work fine. This one, however (`here` link on the homepage), redirects to something that doesn't exist (anymore?)
+
+> (The code **documenentation** itself is **here**)
+
+---
+
+[contributor] bpetit, 2021-01-13:
+It should be better now. Could you confirm ? :)
+
+---
+
+[external] Pixep, 2021-01-13:
+Yes, much better, thanks!
+
+On Wed, Jan 13, 2021 at 12:07 AM bpetit <notifications@github.com> wrote:
+
+> It should be better now. Could you confirm ? :)
+>
+> —
+> You are receiving this because you were mentioned.
+> Reply to this email directly, view it on GitHub
+> <https://github.com/hubblo-org/scaphandre/issues/47#issuecomment-759278880>,
+> or unsubscribe
+> <https://github.com/notifications/unsubscribe-auth/AEN25DBQPC2FBG567JRICWLSZVIDHANCNFSM4VYAOSAA>
+> .
+>
+
+
+---
+
+[contributor] bpetit, 2021-01-14:
+Thank you !",
+hubblo-org/scaphandre,11,https://github.com/hubblo-org/scaphandre/issues/11,Enable gettings metrics in a VM,enhancement,"POC receiving metrics from virtio channel, in a kvm environment.","[contributor] bpetit, 2020-12-01:
+https://github.com/hubblo-org/scaphandre/commit/b08c70b39e5be2b2ee851fa2f0d2d69222dbe9e9",
+hubblo-org/scaphandre,14,https://github.com/hubblo-org/scaphandre/issues/14,Publish crate 0.1.0,enhancement,"'- publish on crates.io
+- link to doc.rs documentation in readme
+- badge to access crate's page",,
+hubblo-org/scaphandre,152,https://github.com/hubblo-org/scaphandre/issues/152,Push a versioned tag of the docker image when new Scaphandre releases are created,enhancement,"## Problem
+
+I would like to use a tagged version of the docker image instead of the latest tag. So the version of scaphandre is predictable.
+
+## Solution
+
+This can be automated using the docker [build-push-action](https://github.com/docker/build-push-action). This will push a new tag to docker hub when a new git tag is created.
+
+This can be combined with the docker [metadata-action](https://github.com/docker/metadata-action) which will set the latest tag according to semver and add some useful labels to the docker image.
+
+I tried this out in my fork and it seems to work well. I just needed to disable the push step because secrets aren't passed for forked repos. Here is the [action](https://github.com/rossf7/scaphandre/blob/bba54670f7cb2154b907c7607a75dfb553c9acad/.github/workflows/docker-release.yml) and an example [run](https://github.com/rossf7/scaphandre/runs/4685826904?check_suite_focus=true). 
+
+## Alternatives
+
+Pushing the image can be done many ways but I like the idea of using these actions since they are maintained by Docker.","[contributor] demeringo, 2022-01-20:
+@rossf7 thank you for sharing the action :+1: 
+
+What _I_ would like to see (does not means it is the right thing to do ;-) ) is getting access to both a stable (released) and unstable version (dev).
+
+- The _stable_ version could be tagged as `latest` + `vX.X.X` (i.e. the git tag of the release, as suggested by @rossf7).
+- The _unstable_ (or _testing_ or _dev_) version would be based on _dev_branch.
+
+Idea is to permit easy integration or testing of the latest functionalities (by requesting docker hub for the `dev` or `unstable` tag)  while keeping the possibility to use the _stable_  release in the general case (using either the `latest` or `vx.x.x` tag).
+
+Does this sounds right to you ?
+
+
+---
+
+[contributor] rossf7, 2022-01-21:
+@demeringo thanks I like the idea as it would be useful for testing the latest functionality.
+
+It should be possible with a simple change to the github action. I'll give it a try and let you know how it goes.
+
+```
+on:
+  push:
+    branches:
+      - 'dev'
+    tags:
+      - 'v*.*.*'
+```
+
+
+---
+
+[contributor] rossf7, 2022-01-27:
+@demeringo yes it works it just needs a small change to the docker-metadata action.
+
+```
+          tags: |
+            type=ref,event=branch
+            type=semver,pattern={{version}}
+```
+
+@bpetit What do you think to setting up this tagging?
+
+
+---
+
+[contributor] demeringo, 2022-01-30:
+@rossf7 @bpetit I realize that if we publish multiple images, we may also need to update doc. To explain which image should be preferabily used. I can handle this on a separate PR.
+
+---
+
+[contributor] bpetit, 2022-03-05:
+This would be great. Moreover, w'ell need different tags to provide scaphandre built with different features or sensors. 
+
+Feel free to bootstrap that in PRs, and thanks a lot.
+
+The tagging pattern you proposed suits me well !
+
+---
+
+[contributor] rossf7, 2022-03-06:
+I opened https://github.com/hubblo-org/scaphandre/pull/160 to add the action.
+
+---
+
+[contributor] bpetit, 2022-06-15:
+works !
+
+Thanks !
+
+![Capture d’écran du 2022-06-15 11-27-12](https://user-images.githubusercontent.com/906428/173794101-d67ab6c3-59ef-463f-9706-58a13aa7207a.png)
+
+
+
+---
+
+[contributor] rossf7, 2022-06-15:
+Thx! @bpetit <3",
+hubblo-org/scaphandre,439,https://github.com/hubblo-org/scaphandre/issues/439,Docker container labels with '/' in the key break Prometheus exposition parsing entirely,,"## Description
+
+When running scaphandre with `--containers` enabled, Docker container labels are exposed as Prometheus labels named `container_label_<sanitized-key>`. The key sanitization in `ProcessTracker` (src/sensors/utils.rs) escapes `-`, `.`, `:` and ` ` by replacing them with `_`, but does **not** escape `/`.
+
+Container labels using Kubernetes/OCI-style namespaced keys (e.g. `nuclio.io/function-spec`, or any `domain/key` convention) therefore produce a Prometheus label name containing a literal `/`, which is not a valid character in a Prometheus label name.
+
+This isn't just a cosmetic issue with that one label: it breaks the Prometheus text exposition format parser for scrapers that enforce it strictly (we hit this with Grafana Alloy). The scrape fails to parse the entire `/metrics` response, so **every metric from that target is lost**, not just the one with the bad label.
+
+## Example
+
+A container with the Docker label:
+```
+nuclio.io/function-spec: {...}
+```
+
+Currently produces:
+```
+container_label_nuclio_io/function_spec=""{...}""
+```
+(the `.` is escaped to `_`, but the `/` is not) — this is invalid Prometheus exposition syntax and causes the whole scrape to fail parsing.
+
+With the fix, it produces:
+```
+container_label_nuclio_io_function_spec=""{...}""
+```
+which parses correctly.
+
+## Fix
+
+Add `/` to the existing `escape_list` alongside `-`, `.`, `:` and ` ` in `ProcessTracker`'s container label handling. PR: #440",,
+hubblo-org/scaphandre,275,https://github.com/hubblo-org/scaphandre/issues/275,Scaphandre pod is always pending in Kubernetes cluster,bug,"## Bug description
+
+I tried to install Scaphandre on a basic Kubernetes cluster hosted on GKE but the Scaphandre node have been pending for more than 24 hours since installation. The status of the pods shown by `kubectl` is `ContainerCreating` 
+
+## To Reproduce
+
+1 - Setup a basic Kubernetes cluster on GKE
+2 - Install Scaphandre, Grafana and Prometheus following the [Scahandre on Kubernetes documentation](https://hubblo-org.github.io/scaphandre-documentation/tutorials/kubernetes.html). 
+
+## Expected behavior
+
+The pods should be running like Grafana and Prometheus related pods
+
+## Screenshots
+
+
+
+## Environment
+
+<!-- Please fill the following information. -->
+
+- Kubernetes 1.25
+- Latest version of Scaphandre (installed it yesterday using helm (0.5.0)) 
+
+## Additional context
+
+Also, no metrics `scaph_` is showing up in the metrics explorer on prometheus and Grafana dashboard for Scaphander (loaded using the provided template json) is empty.","[contributor] demeringo, 2023-03-16:
+Hello, thanks for opening the issue.
+
+I believe that GKE (and other flavor of public cloud provider managed kubernetes) may not provide access to RAPL.
+This may explain the lack of metrics.
+
+I believe you need to deploy Scaphandre to a physical/bare metal server (like an on premise kubernetes cluster) that do not restrict access to RAPL.
+
+Maybe this explains why the pod does not starts up well  (although in my opinion, it _should_ start but still report empty of zero metrics).
+
+---
+
+[external] annis-souames, 2023-03-17:
+Thank you, that seems the problem indeed, GCP does not give access to the RAPL metrics. Do you know any other way to get the power consumption in a managed cloud without relying on RAPL ? 
+
+---
+
+[contributor] demeringo, 2023-03-20:
+Hi, 
+Sadly there is no tool - yet - that fully allow to monitor/measure power consumption on public cloud platform.
+We can estimate (using a model) power usage of instances through.
+Best tools I know in this space are 
+- Boavizta cloud-scanner (only supports _aws_ ec2 instances): https://github.com/Boavizta/cloud-scanner
+- Cloud Carbon footprint : https://github.com/cloud-carbon-footprint/
+
+---
+
+[contributor] demeringo, 2023-03-20:
+Hi @bpetit, maybe we could close the issue (or even better move it to a discussion in github ?).
+
+---
+
+[contributor] bpetit, 2023-03-20:
+Also to mention https://github.com/Boavizta/Energizta/ that should allow to build accurate models to do so at some point !
+
+Yes @demeringo converting as a discussion is a good idea ! Thanks",
+hubblo-org/scaphandre,123,https://github.com/hubblo-org/scaphandre/issues/123,Unable to contribute to documentation,bug,"## Bug description
+
+Following your contribution guidelines for documentation here: https://hubblo-org.github.io/scaphandre-documentation/contributing.html#edit-and-build-the-documentation I got to running:
+
+```
+cd scaphandre && mdbook build
+```
+
+but got: 
+
+```
+2021-09-06 10:57:41 [ERROR] (mdbook::utils): Error: Couldn't open SUMMARY.md in ""/home/rhys/scaphandre-docs/scaphandre-documentation/src"" directory
+2021-09-06 10:57:41 [ERROR] (mdbook::utils): 	Caused By: No such file or directory (os error 2)
+```
+It seems like you're missing the SUMMARY.md file that mdbook needs to do anything when you initialise the environment: https://rust-lang.github.io/mdBook/cli/init.html
+
+But I'm not sure if I'm just missing something? My hope was to first contribute with a setup tutorial because I like the look of your project but I can't get it to run without digging around in other docs. If you could explain this one to me I'd be happy to make the docs more clear? 
+
+## To Reproduce
+
+Steps to reproduce the behavior:
+
+1. download mdbook with cargo install mdbook
+2. fork the scaphandre-documentation repository and clone locally.
+3. Place the resulting documentation folder next to scaphandre's folder. _**(I'm not actually sure what you meant here so perhaps this is where I've gone wrong?)**_ 
+4. Then run the build: cd scaphandre && mdbook build
+
+This is where I received the error. 
+
+- Linux distribution version [e.g. Ubuntu 20.04.3]
+- Kernel version (output of `uname -r`) [e.g. 5.4.0-81-generic]","[contributor] bpetit, 2021-09-07:
+Hi,
+
+The docs_src containing documentation sources folder is in scaphandre's repository. The way I update the documentation usually is having the scaphandre folder and the scaphandre-documentation folder next to each other. I cd to scaphandre folder and run mdbook build. The configuration excpects to find the scaphandre-documentation/docs folder at ../
+
+So I guess this is step 3 that needs to be changed. Just use the docs-src folder inside the scaphandre folder. 
+
+Is that clearer ?
+
+Anyway if you need to update the doc, you can just propose changes on the docs_src folder and I'll deal with the final doc generation.
+
+Thanks !",
+hubblo-org/scaphandre,26,https://github.com/hubblo-org/scaphandre/issues/26,Add a --qemu option in prometheus exporter to extract domain/vm name from qemu/kvm process cmdline and make it a label,enhancement; good first issue; help wanted,"## Problem
+
+When running prometheus exporter on a qemu/kvm host hypervisor, we get metrics for qemu/kvm domains/vms as any other processes. Having the vm/domain name attached to the process metric as a label would make creating appropriate grafana dashboards easier.
+
+## Solution
+
+Adding an option to prom exporter, that enables to extract the vm name (if the process cmdline matches the expected qemu/kvm cmdline pattern) and attach it as a label to the process metrics.","[maintainer] uggla, 2020-12-30:
+@bpetit, looking at that one. If it is ok for you.
+If i try to rephrase the above sentence to make sure I understand correctly.
+The goal is, if `--vm` is passed to the cmdline, then add a label with the vm hostname to the prom metrics. Is that correct ?
+
+
+---
+
+[contributor] bpetit, 2020-12-31:
+Hi, of course, thanks for that !
+It was more about the opposite. When you run the prometheus exporter on a Qemu/kvm hypervisor, the idea would be to tell scaphandre it is an hypervisor with a flag, to ask the prometheus exporter to add a label with the name of the vm on process-level metrics, when this process is in fact a vm. This needs basically some parsing of the exe and cmdline fields that already exist, or maybe double check by querying libvirt to be sure we extract vm names that are actually running.
+
+---
+
+[maintainer] uggla, 2020-12-31:
+Thanks it looks clearer now, I was completely wrong. :)
+So intention is to add a label to qemu processes on the hypervisor to know which vm has the highest consumption.
+Currently I have this output metrics as an exemple:
+```
+# TYPE process_power_consumption_microwatts gauge
+scaph_process_power_consumption_microwatts{exe=""qemu-system-x86"",cmdline=""timestamp=on-...
+```
+
+So the idea would be to have:
+```
+# TYPE process_power_consumption_microwatts gauge
+scaph_process_power_consumption_microwatts{exe=""qemu-system-x86"",vmname=""fedora33"",cmdline=""timestamp=on-...
+```
+Is that correct ?
+
+
+---
+
+[contributor] bpetit, 2020-12-31:
+Yes, this is the idea ! :)
+
+---
+
+[maintainer] uggla, 2021-01-02:
+Please look at #41
+
+---
+
+[contributor] bpetit, 2021-01-14:
+Merged ! Thanks :)",
+hubblo-org/scaphandre,396,https://github.com/hubblo-org/scaphandre/issues/396,Massive IO Read for no reason,bug,"## Bug description
+
+380+MB/s on IO reads without apparent reason.
+
+## To Reproduce
+
+1. Follow [the kubernetes documentation](https://hubblo-org.github.io/scaphandre-documentation/tutorials/kubernetes.html)
+
+## Expected behavior
+
+Minimal IO read.
+
+## Screenshots
+
+![image](https://github.com/user-attachments/assets/347cd778-0e0e-44fd-9b88-3d88f32188cb)
+
+## Environment
+
+- Linux distribution version: Ubuntu 24.04.1
+- Kernel version (output of `uname -r`): 
+
+```
+Linux unimatrix-1 6.8.0-45-generic #45-Ubuntu SMP PREEMPT_DYNAMIC Fri Aug 30 12:02:04 UTC 2024 x86_64 x86_64 x86_64 GNU/Linux
+```
+
+## Additional context
+
+Running in Kubernetes (k3s v1.30.4).",,
+hubblo-org/scaphandre,7,https://github.com/hubblo-org/scaphandre/issues/7,1 clean comment per function and struct,documentation,"Code documentation improvement before release:
+- each function must have a comprehensive comment with
+- same with structs and enums",,
+hubblo-org/scaphandre,13,https://github.com/hubblo-org/scaphandre/issues/13,Clean CONTRIBUTE.md,documentation,"'- code structure:
+  - exporters API
+  - sensors API",,
+hubblo-org/scaphandre,6,https://github.com/hubblo-org/scaphandre/issues/6,Clean README on stdout exporter,documentation,"Have a clean stdout.md in docs with:
+- options available and description",,
+hubblo-org/scaphandre,336,https://github.com/hubblo-org/scaphandre/issues/336,Proper handling of Windows service management,enhancement,"## Problem
+
+Scpahandre only runs on windows as a bare executable. To use it as a daemon it needs to integrate with windows service management (sc.exe).
+
+## Solution
+
+Integrate windows service events management in scaphandre, when compiled for and used on windows.
+
+This crate may help : https://docs.rs/windows-service/latest/windows_service/","[contributor] bpetit, 2024-02-14:
+Start works fine. 
+
+- [ ] graceful stop
+- [ ] graceful restart
+
+---
+
+[contributor] bpetit, 2026-07-19:
+Windows developments efforts have been stopped on hubblo's side until we have a customer or a sponsor for this.
+
+Contributors are still welcome to work of this part if willing to.",
+hubblo-org/scaphandre,15,https://github.com/hubblo-org/scaphandre/issues/15,Harmonize error handling,enhancement,"Ensure error handling is consistent and makes sense before release.
+
+See https://www.youtube.com/watch?v=rAF8mLI0naQ&feature=youtu.be","[contributor] bpetit, 2020-12-04:
+After code review, scaphandre only has unrecoverable error cases in the end. All Result based errors end up in a panic!.
+This is straightforward but there may some cases where it could be more fine grained. Further reflexion is needed as the codebase grows.",
+hubblo-org/scaphandre,63,https://github.com/hubblo-org/scaphandre/issues/63,Remove docs/ output from the source code,documentation; enhancement; CI,"## Problem
+
+I've added the generated static html documentation from mdbooks in the source code to release fast. This is highly inconvenient as it pollutes the pull requests reviews with conflicts. Those are easy to deal with, by cleaning docs and running mdbooks build, but are still disturbing.
+
+## Solution
+
+Create workflow to build the documentation in a separate repository, handled by github pages.
+
+## Alternatives
+
+Any trick that would make the pages being built and presented the same way it is now, without storing the html result in the source code repo would be ok.
+
+## Additional context
+
+Github pages is convenient, it would be better to keep using it.","[maintainer] uggla, 2021-02-08:
+I think it is better to keep the doc, part of the repo.
+By the way we can move the pictures at the root of the project into a images folder. Root will be cleaner.
+
+
+---
+
+[contributor] bpetit, 2021-03-11:
+Do you mean keeping the html generated doc ? Don't you think it's a mess to have it there ?
+I was not thinking about moving the docs_src folder, but just build the docs one with github actions, to not include the resulting files in the git history.",
+hubblo-org/scaphandre,394,https://github.com/hubblo-org/scaphandre/issues/394,Proposal to modify 'get_process_container_description' function,enhancement,"## Problem
+
+In my Ubuntu 20.04, scaphandre can't catch the Kubernetes information (Kubernetes_node_name, kubernetes_namespace, kubernetes_pod_name) in case of container scheduler is Kubernetes.
+
+I tried debugging, and I clearly found a process related to Kubernetes, and in that process's proc/pid/cgroup file, there is a line that contains 'kubepods'.
+
+However, despite the existence of this information, Scaphandre was unable to retrieve the Kubernetes data.
+
+## Solution
+
+After debugging, I realized that the structure of the container ID line to be compared was slightly different.
+
+container_id : ""cri-container-(id)""
+final_id : ""containers://(id)""
+
+In code, src/sensors/utils.rs:553
+```
+if let Some(final_id) = 
+    id.strip_prefix(""containerd://"")
+         {
+            final_id == container_id
+         }
+```
+This code compares (id) and cri-container-(id)
+Then of course result will be false.
+
+So I changed this code like below
+
+```
+    id.strip_prefix(""containerd://"")
+         {
+            **container_id.contains(final_id)**
+         }
+```
+
+I think this will be better way to get containers information. How do you all think??",,
+hubblo-org/scaphandre,238,https://github.com/hubblo-org/scaphandre/issues/238,Energizta exporter,enhancement,"## Problem
+
+Scaphandre users should be able to feed the collaborative database [Energizta](https://github.com/Boavizta/Energizta/) is they want to.
+
+## Solution
+
+Write an exporter that respects the Energizta spec. Take #164 into account for the features and link progress to #25",,
+hubblo-org/scaphandre,150,https://github.com/hubblo-org/scaphandre/issues/150,Scaphandre docker image uses deprecated ubuntu version which prevents update,bug,"## Bug description
+
+hubblo/scaphandre container image is based on ubuntu 20.10 (a non LTS and now unsupported version). 
+
+Following deprecation of the ubuntu repositories, I cannot install additional software in the container.
+
+`apt update` from inside the container returns
+```
+E: The repository 'http://archive.ubuntu.com/ubuntu groovy Release' does not have a Release file.
+N: Updating from such a repository can't be done securely, and is therefore disabled by default.
+```
+or local docker build (`docker build .`) fails for similar reason.
+
+## To Reproduce
+
+1. `sudo docker run -it --entrypoint /bin/sh hubblo/scaphandre:latest`
+2. _inside container_ `cat /etc/issue` returns `Ubuntu 20.10 \n \l`
+3.  _inside container_  `apt update` returns errors:
+```           
+Ign:1 http://archive.ubuntu.com/ubuntu groovy InRelease
+Ign:2 http://archive.ubuntu.com/ubuntu groovy-updates InRelease
+Ign:3 http://archive.ubuntu.com/ubuntu groovy-backports InRelease
+Err:4 http://archive.ubuntu.com/ubuntu groovy Release
+  404  Not Found [IP: 91.189.88.142 80]
+Err:5 http://archive.ubuntu.com/ubuntu groovy-updates Release
+  404  Not Found [IP: 91.189.88.142 80]
+Err:6 http://archive.ubuntu.com/ubuntu groovy-backports Release
+  404  Not Found [IP: 91.189.88.142 80]
+Ign:7 http://security.ubuntu.com/ubuntu groovy-security InRelease
+Err:8 http://security.ubuntu.com/ubuntu groovy-security Release
+  404  Not Found [IP: 91.189.91.39 80]
+Reading package lists... Done
+E: The repository 'http://archive.ubuntu.com/ubuntu groovy Release' does not have a Release file.
+N: Updating from such a repository can't be done securely, and is therefore disabled by default.
+N: See apt-secure(8) manpage for repository creation and user configuration details.
+E: The repository 'http://archive.ubuntu.com/ubuntu groovy-updates Release' does not have a Release file.
+N: Updating from such a repository can't be done securely, and is therefore disabled by default.
+N: See apt-secure(8) manpage for repository creation and user configuration details.
+E: The repository 'http://archive.ubuntu.com/ubuntu groovy-backports Release' does not have a Release file.
+N: Updating from such a repository can't be done securely, and is therefore disabled by default.
+N: See apt-secure(8) manpage for repository creation and user configuration details.
+E: The repository 'http://security.ubuntu.com/ubuntu groovy-security Release' does not have a Release file.
+N: Updating from such a repository can't be done securely, and is therefore disabled by default.
+N: See apt-secure(8) manpage for repository creation and user configuration details.
+```
+
+## Expected behavior
+
+Update Dockerfile (line 27) to use a supported Ubuntu version, either:
+- an older LTS  version (20.04)
+- latest interim release (21.10)
+
+Rebuid and publish updated image to docker hub as `hubblo/scaphandre:latest`
+
+## Screenshots
+
+N/A
+
+## Environment
+
+N/A
+
+## Additional context","[contributor] bpetit, 2022-01-06:
+Your fix to run on 20.04 seems like the best choice. Thanks for that !
+
+---
+
+[contributor] demeringo, 2022-01-29:
+hi @bpetit 
+- should I close this issue now, on the rationale that the PR has been merged to dev ?
+or 
+- should we rather close it only after this has been integrated to next release ?
+
+And a related question is: when should we republish the docker image ?
+
+This last question of managing the update of the docker image is also linked to https://github.com/hubblo-org/scaphandre/issues/152 opened by @rossf7 (it would add the ability to automate the publication of not-yet-stable (dev-based) images in addition to the stable releases).
+=> it may be easier to integrate #152 first.
+
+
+
+---
+
+[contributor] bpetit, 2022-06-15:
+I'll close it now, the release is close.
+
+Having tagged versions according to git tags (ie releases), on one side, and a :dev image that's close to the latest code in dev, is fine for me.",
+hubblo-org/scaphandre,10,https://github.com/hubblo-org/scaphandre/issues/10,StdoutExporter: json output format,enhancement; good first issue; help wanted,Have a clean json output with an attached option flag in stdout exporter.,"[external] luiscruz, 2020-12-09:
+Hi @bpetit do you think this could be a good contribution for a newcomer? I'd be happy to help.
+
+---
+
+[contributor] bpetit, 2020-12-09:
+Hi ! Thanks for your message ! It is a good first issue imho !
+Don't hesitate to propose a PR :)
+
+---
+
+[external] luiscruz, 2020-12-09:
+Excellent! I'll give it a try next week (hope it fits your plan/time constraints).
+
+---
+
+[contributor] bpetit, 2020-12-09:
+No particular time constraint on that particular topic. Next week is perfect ! Thanks !
+
+---
+
+[external] luiscruz, 2020-12-22:
+Hi there, just a quick update.
+I haven't done this yet because I'm taking some time to learn Rust before doing any PR. (doing all the [Rust by Example](https://doc.rust-lang.org/stable/rust-by-example/) exercises)
+Hope this is not an urgent issue. I'd like to keep it in my agenda, if you don't mind.
+
+---
+
+[contributor] bpetit, 2020-12-22:
+No problem, no rush on this task. You can keep it. Thanks for your motivation ! Happy rusting !
+
+---
+
+[external] luiscruz, 2020-12-22:
+Thanks! :)
+
+---
+
+[contributor] bpetit, 2021-02-08:
+It seems like this feature will be redundant with the new JsonExporter:
+
+- [PR](https://github.com/hubblo-org/scaphandre/pull/68)
+- [FR](https://github.com/hubblo-org/scaphandre/issues/66)
+
+@luiscruz would you like to jump on this PR and help review it instead ?",
+hubblo-org/scaphandre,110,https://github.com/hubblo-org/scaphandre/issues/110,Survey on globally distributed software engineering,,"Hey there. 
+
+We are doing a survey on globally distributed software engineering focused on open source projects. If you have some spare time we would really appreciate your response. The form takes about 10 minutes. Thanks in advance!
+Survey can be found [here](https://forms.gle/N1TnifRuCYHrCY9JA)","[contributor] bpetit, 2021-05-09:
+Hi,
+
+Please spread your survey by other means than using issues for this. I'm closing this issue, this is not against your initiative, but I don't think this is the place for it.",
+mlco2/codecarbon,615,https://github.com/mlco2/codecarbon/issues/615,Equivalent of codecarbon in another programming language? (C),wontfix,"Hello!
+
+Not really an issue here, but I was wondering if there were any equivalent to 
+codecarbon in another programming language like C? 
+(or at least, a way to replicate the tracking part codecarbon has)
+Actually working on a project using a microcontroller from [ST](https://www.st.com/en/evaluation-tools/stm32h747i-disco.html).
+
+Apart from that, did you ever consider porting codecarbon in another programming language?
+
+Thanks!","[maintainer] SaboniAmine, 2024-07-22:
+Hi Theo!
+I don't personally know any equivalent tool, which could track emissions from a program. 
+In virtualized environments, where a hypervisor is self-administrated, we recommend using [Scaphandre](https://github.com/hubblo-org/scaphandre/), which can be used to segregate consumption from VMs (and maybe by process, also).
+For your use case, the chip is not supported by the project, and if its operating system doesn't expose a RAPL interface, there is a few chance that we could be able to read its electrical consumption.
+
+---
+
+[contributor] benoit-cty, 2024-08-09:
+Hello,
+You are talking about a microcontroller, it's a very different world and we won't support that anytime soon, sorry.
+
+---
+
+[external] daniel-heater-imprivata, 2025-09-15:
+Sounds like the intent of the question is how can we use CodeCarbon from languages like C?
+
+At least that’s my question 
+
+---
+
+[external] daniel-heater-imprivata, 2025-09-15:
+I see that CodeCarbon can run as a service which should make it language agnostic. 
+
+My question about that is how does it know which processes to monitor. I am using llama.cpp in a custom local application (written in Zig) and I’m trying to figure out the energy impact of design choices. 
+
+Best case, I want to compare my local model energy consumption vs cloud services for the same use case (code autocompletion)
+
+---
+
+[external] daniel-heater-imprivata, 2025-09-15:
+Maybe a better solution than supporting all languages is to have a standardized input log format. Then I just need to produce a compliant log file from my application and I can post process with CodeCarbon.
+
+That approach also gives the benefits of doing apples-to-apples comparisons of historical logs with new releases of CodeCarbon.
+
+I think that would also support some microcontroller use cases which is increasingly important with more embedded devices incorporation AI.
+
+---
+
+[contributor] benoit-cty, 2025-09-16:
+You could run CodeCarbon as a command line to monitor the whole computer with `codecarbon monitor`.
+If you use llama.cpp  maybe you are not doing others computer intensive task at the same time ?
+
+The other option is to do like in https://github.com/mlco2/codecarbon/blob/master/examples/command_line_tool.py to run Lllama.cpp with CodeCarbon.
+
+With some development CoedCarbon could support monitoring a process ID given as a parameter.
+
+---
+
+[maintainer] davidberenstein1957, 2026-10-12:
+Closing as out of scope: CodeCarbon stays a Python package and the maintainers do not plan a C port. For non-Python workloads the `codecarbon monitor` CLI tracks any process on the machine, and the API accepts emissions from any client that can send HTTP.",
+mlco2/codecarbon,249,https://github.com/mlco2/codecarbon/issues/249,Get the CPU model in all mode,enhancement,"The model is populated only in fallback mode, we need it in all mode for #247","[contributor] vict0rsch, 2021-09-09:
+Fixed here https://github.com/mlco2/codecarbon/commit/0651929cb9770d26444fc6d7373b8eef8ace3d89#diff-cf42f273abce88a8c0b9a5f3133f00f5b53a8aa0f8542f0ab10830bf0b6fecc6R149",
+mlco2/codecarbon,392,https://github.com/mlco2/codecarbon/issues/392,Documentation: bug in offline mode code example,documentation; good first issue,"* CodeCarbon version: 2.1.4
+* Python version: None
+* Operating System: Documentation
+
+### Description
+
+Within the documentation, one [offline mode](https://mlco2.github.io/codecarbon/usage.html#offline-mode) code example for context manager imports the offline mode but uses the online mode. It has to be like: 
+
+```python 
+from codecarbon import OfflineEmissionsTracker
+
+with OfflineEmissionsTracker() as tracker:
+  # GPU intensive training code  goes here
+```
+
+Furthermore, the texts within this offline mode section should be checked to fit the offline mode.
+
+### What I Did
+
+Investigated the [offline mode](https://mlco2.github.io/codecarbon/usage.html#offline-mode) documentation ;)","[contributor] benoit-cty, 2023-04-19:
+Thank you !
+Note for the dev :
+- Modify file https://github.com/mlco2/codecarbon/blob/master/docs/edit/usage.rst
+- Rebuild the doc following https://github.com/mlco2/codecarbon/blob/master/CONTRIBUTING.md#build-documentation-%EF%B8%8F",
+mlco2/codecarbon,618,https://github.com/mlco2/codecarbon/issues/618,Monitor other ML semiconductors besides GPUs,enhancement,"Hi CodeCarbon Team
+
+Thank you for creating this tool; it is precious for the IT industry.
+I want to extend the CodeCarbon's code to add a new semiconductor.
+I understand that I only need to create a new instance of the Semiconductor(BaseHardware) class and its respective semiconductor.py module;  is this correct?
+Thanks in advance for any guidance you can provide me.
+Best
+GA","[contributor] benoit-cty, 2024-08-09:
+Thanks !
+Yes you could have a look at https://github.com/mlco2/codecarbon/blob/master/codecarbon/core/cpu.py
+We also have GPU class, maybe it make less sense now that hybrid chips are coming.
+
+---
+
+[external] gaure, 2024-11-07:
+Thank you @inimaz , I was caught in other issues and I couldn't see your response until now.thanks a lot for reply me back.
+
+---
+
+[external] gaure, 2024-11-07:
+Solved
+
+---
+
+[maintainer] inimaz, 2024-11-07:
+Thanks to @benoit-cty ! Me I just tagged the issue",
+mlco2/codecarbon,486,https://github.com/mlco2/codecarbon/issues/486,Add CodeCarbon to https://goodfirstissue.dev/,good first issue; Expand contributors,"[https://goodfirstissue.dev/](https://goodfirstissue.dev/) is a web site to publish _good first issue_ automatically. 
+
+View the process here https://github.com/DeepSourceCorp/good-first-issue#adding-a-new-project","[maintainer] inimaz, 2024-01-02:
+Good idea! I created a MR to their project here --> https://github.com/DeepSourceCorp/good-first-issue/pull/687
+
+---
+
+[contributor] benoit-cty, 2024-03-10:
+The PR is still waiting for approvement...
+
+---
+
+[maintainer] SaboniAmine, 2024-06-17:
+Should we drop this issue ?
+
+---
+
+[maintainer] inimaz, 2024-06-17:
+I have just asked them in the PR, let's see if they reply.
+
+---
+
+[external] jacobboy, 2026-04-24:
+This issue is resolved
+
+<img width=""631"" height=""605"" alt=""Image"" src=""https://github.com/user-attachments/assets/5944e5ce-c13a-4f38-bccd-59e74fd0e24e"" />
+
+---
+
+[maintainer] inimaz, 2026-04-24:
+Thanks for the heads up @jacobboy ! Closing this then",
+mlco2/codecarbon,775,https://github.com/mlco2/codecarbon/issues/775,How to run Website app without Fief identity Provider ?,question,"Hi, I am a python developer and I am exploring codecarbon and how to use it in my forthcoming project. 
+Can I get a skeleton example to run website app with out fief ?
+
+Thanks,
+
+Ajeet Phadnis","[maintainer] inimaz, 2025-01-30:
+Hello @gitbabaphadnis,
+
+thanks for using `codecarbon`! Just to understand a bit better, what is your use case? Could you provide more context? What part are you interested in UI+ API or just the API?
+
+I guess you know this already, but be aware that the webapp is to show/share the emissions in a nice way, to get the measurements you do not need everything, just the python package.
+
+
+---
+
+[external] gitbabaphadnis, 2025-02-19:
+Hello,
+Sorry for not responding sooner, but I am still trying to figure out how to
+run the website api provided by codecarbon.  I am freelance solution
+provider and I think that this carbon app can be useful for my clients to
+measure carbon for their industry.
+For this reason I want to setup the website api and embed it in my app.
+I got stuck by the security app fief and I don’t need it at all. I need
+your help in setting up the website app without this fief security layer.
+
+I will be delighted to get help from your organization to accomplish my
+goals.
+Thanks in advance for your support and time.
+
+Brs,
+
+Ajeet
+On Thu, 30 Jan 2025 at 19:10, inimaz ***@***.***> wrote:
+
+> Hello @gitbabaphadnis <https://github.com/gitbabaphadnis>,
+>
+> thanks for using codecarbon! Just to understand a bit better, what is
+> your use case? Could you provide more context? What part are you interested
+> in UI+ API or just the API?
+>
+> I guess you know this already, but be aware that the webapp is to
+> show/share the emissions in a nice way, to get the measurements you do not
+> need everything, just the python package.
+>
+> —
+> Reply to this email directly, view it on GitHub
+> <https://github.com/mlco2/codecarbon/issues/775#issuecomment-2625226111>,
+> or unsubscribe
+> <https://github.com/notifications/unsubscribe-auth/AW2THWD57AKUZLBJJ43FEO32NJTJHAVCNFSM6AAAAABWCSVDJOVHI2DSMVQWIX3LMV43OSLTON2WKQ3PNVWWK3TUHMZDMMRVGIZDMMJRGE>
+> .
+> You are receiving this because you were mentioned.Message ID:
+> ***@***.***>
+>
+
+
+---
+
+[external] gitbabaphadnis, 2025-02-19:
+Hi just to add that I am interested in both ui + api of webapp. And yes the
+environment I want to create is a dashboard shareable and visible to all
+the users those sharing this app.
+
+Thanks once again,
+
+Brs,
+
+Ajeet Phadnis
+
+
+On Wed, 19 Feb 2025 at 11:39, Ajeet Phadnis ***@***.***>
+wrote:
+
+> Hello,
+> Sorry for not responding sooner, but I am still trying to figure out how
+> to run the website api provided by codecarbon.  I am freelance solution
+> provider and I think that this carbon app can be useful for my clients to
+> measure carbon for their industry.
+> For this reason I want to setup the website api and embed it in my app.
+> I got stuck by the security app fief and I don’t need it at all. I need
+> your help in setting up the website app without this fief security layer.
+>
+> I will be delighted to get help from your organization to accomplish my
+> goals.
+> Thanks in advance for your support and time.
+>
+> Brs,
+>
+> Ajeet
+>
+> On Thu, 30 Jan 2025 at 19:10, inimaz ***@***.***> wrote:
+>
+>> Hello @gitbabaphadnis <https://github.com/gitbabaphadnis>,
+>>
+>> thanks for using codecarbon! Just to understand a bit better, what is
+>> your use case? Could you provide more context? What part are you interested
+>> in UI+ API or just the API?
+>>
+>> I guess you know this already, but be aware that the webapp is to
+>> show/share the emissions in a nice way, to get the measurements you do not
+>> need everything, just the python package.
+>>
+>> —
+>> Reply to this email directly, view it on GitHub
+>> <https://github.com/mlco2/codecarbon/issues/775#issuecomment-2625226111>,
+>> or unsubscribe
+>> <https://github.com/notifications/unsubscribe-auth/AW2THWD57AKUZLBJJ43FEO32NJTJHAVCNFSM6AAAAABWCSVDJOVHI2DSMVQWIX3LMV43OSLTON2WKQ3PNVWWK3TUHMZDMMRVGIZDMMJRGE>
+>> .
+>> You are receiving this because you were mentioned.Message ID:
+>> ***@***.***>
+>>
+>",
+mlco2/codecarbon,468,https://github.com/mlco2/codecarbon/issues/468,Missing Copyright name and year in repo license,documentation; good first issue,"Hello, just a quick notice on the [license of the codebase](https://github.com/mlco2/codecarbon/blob/master/LICENSE), which seems to be missing the name and year of the copyright.",,
+mlco2/codecarbon,933,https://github.com/mlco2/codecarbon/issues/933,The pynvml package is deprecated,P1,"Would it be possible to start using nvidia-ml-py library instead of pynvml to get rid of this warning:
+""FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+""","[external] ElliottKasoar, 2025-09-19:
+I think the deprecated `pynvml` also causes quite strange interactions with other packages that use the newer library, as discussed in https://github.com/astral-sh/uv/issues/11700.
+
+---
+
+[contributor] benoit-cty, 2025-10-01:
+Thanks for reporting this. We sure need to move as NVML is a core dependency.
+
+---
+
+[contributor] benoit-cty, 2025-10-05:
+Hello, I just published the 3.0.6, it does the switch to `nvidia-ml-py`.",
+mlco2/codecarbon,1221,https://github.com/mlco2/codecarbon/issues/1221,API deploy broken by dependabot,bug,"**Describe the bug**
+The deployment of the API failed in production.
+
+**To Reproduce**
+```
+ 2026-06-06T09:22:27.607Z INFO: pip is looking at multiple versions of fastapi to determine which version is compatible with other requirements. This could take a while.
+2026-06-06T09:22:27.610Z ERROR: Cannot install -r ../requirements/requirements-api.txt (line 50) and starlette==1.0.1 because these package versions have conflicting dependencies.
+2026-06-06T09:22:27.610Z 
+```",,
+mlco2/codecarbon,176,https://github.com/mlco2/codecarbon/issues/176,Update Readme with goals of codecarbon,documentation; good first issue,,,
+mlco2/codecarbon,2,https://github.com/mlco2/codecarbon/issues/2,Add shield,,https://img.shields.io/static/v1?label=CO2%20Emissions&message=20kg&color=green,,
+mlco2/codecarbon,1052,https://github.com/mlco2/codecarbon/issues/1052,PEP639 requires setuptools v77+,bug; good first issue,"**Describe the bug**
+
+Codecarbon is using the project source metadata from PEP639 https://packaging.python.org/en/latest/guides/licensing-examples-and-user-scenarios/ / https://peps.python.org/pep-0639/#project-source-metadata, which requires setuptools >= 77 https://peps.python.org/pep-0639/.
+
+https://github.com/mlco2/codecarbon/blob/979343cf3716e905726a516ce1a4d5172744c3e3/pyproject.toml#L10-L11
+
+However setuptools has a bound >= 61 which is incorrect.
+
+https://github.com/mlco2/codecarbon/blob/979343cf3716e905726a516ce1a4d5172744c3e3/pyproject.toml#L2
+
+**Additional context**
+
+Please change the bound to setuptools >= 77. Installing codecarbon with an older setuptools currently fails.","[contributor] benoit-cty, 2026-02-05:
+Nice catch, thanks for reporting this.
+
+---
+
+[external] thomas-bouvier, 2026-02-05:
+This was caught while packaging codecarbon in Spack https://github.com/spack/spack-packages/pull/1584",
+mlco2/codecarbon,32,https://github.com/mlco2/codecarbon/issues/32,Fail gracefully,,Failure in Code Carbon should not fail the actual user code base.,"[maintainer] adijo, 2020-09-28:
+Can be fixed by wrapping the `start()` and `stop()` methods in a `try/catch`, logging, and ignoring the message. Something like so:
+
+```python
+@contextmanager
+def suppress(*exceptions):
+    try:
+        yield
+    except exceptions:
+        logger.error(exceptions)
+        pass
+
+@suppress(Exception)
+def start()
+      # code
+```
+
+I'll take a look at this
+
+---
+
+[contributor] kngoyal, 2020-09-28:
+Thanks @adijo , assigned it to you.
+
+---
+
+[maintainer] adijo, 2020-11-05:
+Done in https://github.com/mlco2/code-carbon/pull/36",
+mlco2/codecarbon,924,https://github.com/mlco2/codecarbon/issues/924,Incorrect Name on CodeCarbon Dashboard,enhancement,"Hello, 
+
+I just made an account on the CodeCarbon dashboard however I inputted my name incorrectly. Is there a way to delete that account/change its name? The email I used to create the account is hlanka3@gatech.edu","[maintainer] inimaz, 2025-09-11:
+Hello @harshithlanka3, 
+Unfortunately the name is not editable for now. 
+I agree it would be a good enhancement. 
+Ideally one would be able to edit the user info from the https://dashboard.codecarbon.io/profile, but currently this field is read-only.",
+mlco2/codecarbon,1151,https://github.com/mlco2/codecarbon/issues/1151,📋 Documentation Enhancement Suggestion,,"## 📋 Documentation Enhancement Suggestion
+
+> This observation was generated by [Crovia](https://croviatrust.com) — the AI transparency observation layer.
+>
+> Crovia does **not** accuse or judge. It observes publicly available information and suggests improvements.
+
+---
+
+### 📊 Quick Stats
+
+| Metric | Value |
+|--------|-------|
+| Source | github |
+| Downloads | 0 |
+| Likes | 0 |
+| Last Updated | 2026-03-31 |
+
+---
+
+### 💻 Ready-to-Use Code
+
+```python
+# Clone the repository
+git clone https://github.com/mlco2/codecarbon
+
+# Check README for installation instructions
+```
+
+---
+
+### 📚 Citation
+
+If you use this model, please cite:
+
+```bibtex
+@misc{mlco2_codecarbon_2026,
+  author = {mlco2},
+  title = {mlco2/codecarbon},
+  year = {2026},
+  url = {https://github.com/mlco2/codecarbon},
+  note = {Accessed via CROVIA transparency registry}
+}
+```
+
+---
+
+### 🔎 README Observations (public)
+
+> Checklist items are based solely on what we could observe in the public README.
+
+- [x] README present
+- [x] License mentioned in README
+- [ ] Training data mentioned in README
+- [ ] Evaluation/benchmarks mentioned
+- [ ] Limitations/risks mentioned
+- [x] Usage/installation mentioned
+
+---
+
+### 🔍 Training Data Transparency
+
+**Training Data Status (Observed):** Not observed in README
+
+We did not find explicit training data wording in the public README. This is an observation, not a compliance claim.
+
+
+---
+
+*Enhancement generated by [CROVIA](https://croviatrust.com) · Package ID: `da95a07258bc`*
+*Generated at: 2026-03-31T07:04:26.511521Z*
+
+
+
+---
+
+*This suggestion was generated by [CROVIA](https://croviatrust.com) — the AI transparency observation layer.*
+
+CROVIA does **not** accuse or judge. It observes publicly available information and offers documentation improvements.
+
+If this is helpful, consider adding the suggested sections to your README. If not relevant, feel free to close this issue.
+
+Questions? Visit [croviatrust.com](https://croviatrust.com) or reply to this issue.",,
+mlco2/codecarbon,937,https://github.com/mlco2/codecarbon/issues/937,Limit ability to merge to master to a list of maintainers,security,"**Is your feature request related to a problem? Please describe.**
+Every members of the project are able to merge to master.
+
+**Describe the solution you'd like**
+See https://stackoverflow.com/questions/62759666/how-to-restrict-who-can-merge-to-master-on-a-github-repo","[contributor] benoit-cty, 2025-09-24:
+Duplicate of #865",
+mlco2/codecarbon,194,https://github.com/mlco2/codecarbon/issues/194,Add an option to monitor only the process or the whole machine,enhancement; P1,"What do you think of having a global option to tell CodeCarbon if we want to monitor only the process or the whole machine ?
+I think it could be useful to have the option to run CodeCarbon as a side program to monitor the whole computer.
+For example if you do not use Python for the code to monitor or if you want to monitor the whole server.","[external] fiahil, 2021-06-23:
+May I +1 this idea ?
+Not only this is more accurate to monitor processes from the ""outside"", but it also open the door to monitoring programs made in other languages (not just Python's). Moreover, this kind of observability have been built for decades, and lots of projects already exists. It would be great if codecarbon could work with them.
+
+See:
+- http://www.brendangregg.com/blog/2016-10-27/dtrace-for-linux-2016.html
+- https://en.wikipedia.org/wiki/DTrace
+- https://en.wikipedia.org/wiki/FTrace 
+
+---
+
+[contributor] benoit-cty, 2021-08-19:
+We will have a tracking mode in 1.3 thanks to https://github.com/mlco2/codecarbon/pull/166/files#diff-99ecda6f3fccf943e43b5939305579d7cef3734928186e5395b14c0eda681307R127
+```
+        :param tracking_mode: One of ""process"" or ""machine"" in order to measure the
+                              power consumptions due to the entire machine or try and
+                              isolate the tracked processe's in isolation.
+                              Defaults to ""machine""
+```
+
+But we keep this issue open as it only work for RAM: for other metrics it is always ""machine"".
+
+---
+
+[maintainer] inimaz, 2023-08-23:
+@benoit-cty , just checking old issues. What is the status of this? Is there any help needed?
+
+---
+
+[contributor] benoit-cty, 2023-08-28:
+Thanks, yes, there are two open PR related to this issue that need review and testing.",
+mlco2/codecarbon,302,https://github.com/mlco2/codecarbon/issues/302,Print version of package in log and API metadata,enhancement; good first issue,"* CodeCarbon version:2.1.0
+
+### Description
+* We need to add version in starting log to let user know which version they are using.
+* We need the package version in run metadata, so if a package as a problem we may could fix the database.
+
+### How to do it
+
+Since 2.1.0 we have version available through `codecarbon.__version__` so it is easy to log it and send it to the API.","[external] pokacyb, 2022-06-30:
+Hi @benoit-cty,
+
+I'm trying this right now but running into a bit of issue.
+Basically whatever I change in the code is not reflecting on output.
+
+![Screenshot from 2022-06-30 21-43-37](https://user-images.githubusercontent.com/77896376/176763853-61df4f7a-eca4-4c9f-85f7-4b85fa8eb08b.png)
+
+For example even after deleting files I still get the same terminal output.
+I tried creating new codecarbon init files but same result.
+Is there something I'm doing wrong?
+
+---
+
+[contributor] benoit-cty, 2022-06-30:
+Hi,
+Thanks for your help 👍 
+I think you are running the code from Pypi package, so you don't see local modification.
+Did you install the code in ""editable"" mode with `pip install -e .` ?
+(see https://github.com/mlco2/codecarbon/blob/master/CONTRIBUTING.md _Install from sources in development mode_ )",
+mlco2/codecarbon,1424,https://github.com/mlco2/codecarbon/issues/1424,Test suite opens a real browser tab,,"Running the test suite opens a new browser tab at `https://auth.example/authorize`.
+
+**Cause:** `codecarbon.cli.auth.authorize()` calls `webbrowser.open(uri)`. `test_authorize_success` patches it, but `test_authorize_raises_on_callback_error` and `test_authorize_raises_when_no_callback_received` in `tests/cli/test_cli_auth.py` do not, so they launch the system browser.
+
+**Fix:** add an autouse fixture in `tests/conftest.py` that stubs `webbrowser.open` for every test. Tests stay headless on dev machines and CI, and future tests cannot hit this by accident.","[contributor] benoit-cty, 2026-09-23:
+Good findings !!!
+I was wondering why I ended up with all these tabs !",
+mlco2/codecarbon,15,https://github.com/mlco2/codecarbon/issues/15,Document `utils`,docs,Functions like `codecarbon.utils.gpu.get_gpu_static_info()` could be useful. If this comes from comet's gpu utils maybe just importing the package and relying on their doc would ease that. Toughts?,,
+cloud-carbon-footprint/cloud-carbon-footprint,910,https://github.com/cloud-carbon-footprint/cloud-carbon-footprint/issues/910,Refactor secret handling to production-ready deployments with Docker,help wanted,"## Context
+
+Our `docker-compose` was designed for mostly local development. And for that reason, secret management is implemented with the presence of files in the host machine. (ref: volumes). 
+
+We understand that this is not the best scenario for production-ready deployments. So, the goal of this issue is to revisit *secret* handling on our docker files.
+
+## Proposed solution
+
+While the recommended solution for secret management in docker is the use of `docker secret` this require the creation of a docker swarm. Moreover, `docker secret` is not supported by `docker-compose` (see: `secret: external: true` ). 
+
+We need to find a solution that will not require a complex infrastructure while an acceptable level of security for most installations. 
+
+A common solution for this is the use of environment variables, and this is the goal of this issue. 
+
+Refactor our docker files so that is possible to deploy in the cloud using docker while all configuration is passed through environment variables at run time.",,
+cloud-carbon-footprint/cloud-carbon-footprint,574,https://github.com/cloud-carbon-footprint/cloud-carbon-footprint/issues/574,Make App.ts provider agnostic,refactor,"## Feature Suggestion
+**Is your feature request related to a problem? Please describe.**
+Right now App.ts handles the AWS, GCP, and Azure logic and merges the 3 together for a final result. This is fine if these are the only ones we'll ever support, but that's unlikely to be the case. The more implementations we support, the more complex and difficult to read that file will become.
+
+**Describe the solution you'd like**
+Right now getCostAndEstimates, for example, has the following structure:
+1. Get AWS data
+2. Get GCP data
+3. Get Azure data
+4. Join all 3 together and return result
+
+Instead, I would suggest that:
+* The 3 cloud providers each provide their own data in separate provider/service classes.
+* All providers/services implement the same interface.
+* App.ts maintains an array of these based on which cloud providers are enabled, using the interface as the generic type.
+* The top-level methods of App.ts iterate over the providers and add their data together.","[external] ghost, 2021-11-09:
+Considerations, in order of priority:
+1. We need to figure out what the dependency tree should look like and where the new classes should exist.
+2. Need to ensure we don't negatively affect test coverage.
+3. Maybe need to ensure we don't negatively affect memory consumption.
+
+---
+
+[external] ghost, 2021-11-09:
+We could consider adding this when we have a fourth provider, since this is purely a refactoring change and doesn't have a visible impact on the app.",
+cloud-carbon-footprint/cloud-carbon-footprint,218,https://github.com/cloud-carbon-footprint/cloud-carbon-footprint/issues/218,"Add ""no-Install"" to create app process",,"Currently, when you use the create-app script, during the process the application will be automatically installed. In the configuration we can set up a flag to by-pass the installation step.
+
+## Tech Tasks
+- [x] When the user runs through the create-app process, they should be able to choose if they want to install everything then or after the fact
+- [x] Run Changesets, bump any packages that have been updated/changed",,
+cloud-carbon-footprint/cloud-carbon-footprint,865,https://github.com/cloud-carbon-footprint/cloud-carbon-footprint/issues/865,Azure group by month does not pull whole month of data for range of dates,bug,"Testing missing date logic:
+
+eg. if you group by month and have start/end date range eg Jan 31 - Feb 1.
+GCP and AWS will return entire month for both Jan and Feb (they use sql queries and in those queries we specify group by month). 
+Azure does not behave this way - we get the specific days and then group those ourselves. For the above example, you would get Jan 1 (only one day ) and Feb 1 (only one day). 
+For Azure we will need to add some logic so it behaves similar to AWS and GCP (it will update the days requested to include the whole month)",,
+cloud-carbon-footprint/cloud-carbon-footprint,893,https://github.com/cloud-carbon-footprint/cloud-carbon-footprint/issues/893,Separate job for cloud provider fetch,,"Have job separate from backend that will fetch and populate db cache
+decouples backend and cloud provider fetch",,
+cloud-carbon-footprint/cloud-carbon-footprint,496,https://github.com/cloud-carbon-footprint/cloud-carbon-footprint/issues/496,Row that is already selected does not open rec details on click,bug; good first issue; hacktoberfest,"**Context**
+As a user looking to make recommended optimizations
+I want to click to view the recommendation details
+So that I can be fully informed
+
+**Expected behavior**
+- [x] When I click on a row in the recs table, the details panel pops out
+- [x] When the recommendations detail panel is open and I click again on the row that is already selected, the panel closes
+- [x] When a row is selected and the info panel is closed, and I click the selected row again, the info panel pops out
+- [ ] When I have a row selected and click on another row, the info panel pops out reflecting the newly selected row
+- [x] When the info panel is open and I click anywhere on the page (not the panel itself) the panel will close
+
+**Current Behavior**
+- When I close the info panel and click the selected row again, the info panel does not pop out","[contributor] jeff-zinger, 2021-10-22:
+Hi there, I'd like to pick this up. I should have time next week to do it.
+
+---
+
+[contributor] jeff-zinger, 2021-11-02:
+Hello, just confirming that I will be only able to complete 4 out of the 5 ACs. The last one - closing the panel when clicking elsewhere - doesn't seem practical to complete with the current implementation details of the side panel. We are currently using a ""permanent"" side panel in order to not have it interfere with the rest of the page e.g. allow scrolling.
+
+I tried to see if switching it to a ""temporary"" side panel would allow me to complete the 5th AC and also maintain the current behaviour but was having difficulty making sure the panel would stay open if clicking on the actual panel itself - which is also part of the AC. This is due to the way the DOM is structured in the ""temporary"" implementation. Not only that, but this would only be possible if we kept the shadow overlay, which would mean you wouldn't be able to interact with the rest of the page while the panel is open - which is probably like that by design.
+
+---
+
+[contributor] ericksod, 2021-11-02:
+Hi @jeff-zinger - No problem on that AC, totally fine without it.
+Thanks!",
+cloud-carbon-footprint/cloud-carbon-footprint,721,https://github.com/cloud-carbon-footprint/cloud-carbon-footprint/issues/721,Documentation for GPU,,,"[maintainer] dtoakley, 2022-03-01:
+Updated the methodology doc [here](https://docs.google.com/document/d/1kchqv4GVd5nvdVuhU47eTcoSeXk-twl3KNLAz4Rxvus/edit#), ready for review. 
+
+---
+
+[maintainer] dtoakley, 2022-03-11:
+Microsite has been updated: https://www.cloudcarbonfootprint.org/docs/methodology/",
+cloud-carbon-footprint/cloud-carbon-footprint,64,https://github.com/cloud-carbon-footprint/cloud-carbon-footprint/issues/64,Add null checks in client code,,"### Preflight Checklist
+<!-- Please ensure you've completed the following steps by replacing [ ] with [x]-->
+
+* [x] I have read the [Contributing Guidelines](../../CONTRIBUTING.md) for this project.
+* [x] I have searched the issue tracker for an issue that matches the one I want to file, without success.
+
+### Issue Details
+
+* **Operating System:**
+  * All <!-- (Platform and Version) e.g. macOS 10.13.6 / Windows 10 (1803) / Ubuntu 18.04 x64 -->
+* **Browser:**
+  * All <!-- e.g. Chrome / Internet Explorer / Firefox -->
+
+
+### Expected Behavior
+<!-- A clear and concise description of what you expected to happen. -->
+Running client with server stub code works
+
+### Actual Behavior
+<!-- A clear and concise description of what actually happened. -->
+Crashed on page load.
+
+### To Reproduce
+<!--
+Your best chance of getting this bug looked at quickly is to provide steps to reproduce the bug.
+-->
+Inside the client package
+
+```
+yarn start-stub-server
+```
+In another terminal
+```
+yarn start
+```
+Navigate to http://localhost:3000
+<!--
+If you provide a URL, please list the commands required to clone/setup/run your repo e.g.
+```sh
+$ git clone $YOUR_URL -b $BRANCH
+$ yarn install
+$ yarn start
+```
+-->
+
+### Screenshots
+<!-- If applicable, add screenshots to help explain your problem. -->
+
+### Additional Information
+<!-- Add any other context about the problem here. -->
+Amazing work on making this project. Super glad that you've decided to release this as OSS!
+
+The null check problem is more widespread than this one case, at least with stub data.
+
+After making local edits on client code to avoid the above crash, it crashed again on Account Chooser.
+I'll make a small PR to add the two cases I encountered. We do need to add null checks as we encounter them.
+
+Future work:
+* Guard against potentially missing/bad data on all places data enters the app code (server response, our constants etc)
+* Disallow `foo!.bar` type code [with eslint](https://github.com/typescript-eslint/typescript-eslint/blob/master/packages/eslint-plugin/docs/rules/no-non-null-assertion.md), replace with something like `foo?.bar || <safe_default>`
+* Add an ErrorBoundary to crash better.","[contributor] dtoakley-tw, 2021-03-23:
+Closing this as the PR was also closed!",
+cloud-carbon-footprint/cloud-carbon-footprint,650,https://github.com/cloud-carbon-footprint/cloud-carbon-footprint/issues/650,"Some usage types cause ""Cannot convert undefined or null to object"" with create-lookup-table cli",bug,"### Preflight Checklist
+
+- [x] I have read the [Contributing Guidelines](https://github.com/cloud-carbon-footprint/cloud-carbon-footprint/blob/trunk/CONTRIBUTING.md) for this project.
+- [x] I have searched the issue tracker for an issue that matches the one I want to file, without success.
+
+### Issue Details
+
+- **Operating System:**
+  - macOS 11.6.1
+ 
+### Expected Behavior
+
+All usage types work without errors
+
+### Actual Behavior
+
+List of usage types that cause error ""Something went wrong: Cannot convert undefined or null to object"":
+
+serviceName,region,usageType,usageUnit,vCpus
+AmazonES,eu-west-1,EU-HeavyUsage:t3.medium.elasticsearch,Hrs,
+AmazonES,us-west-2,USW2-HeavyUsage:r5.4xlarge.elasticsearch,Hrs,
+AmazonES,eu-central-1,EUC1-HeavyUsage:c5.xlarge.search,Hrs,
+AmazonES,us-east-1,HeavyUsage:i3.4xlarge.elasticsearch,Hrs,
+AmazonES,ap-southeast-1,APS1-HeavyUsage:c5.2xlarge.elasticsearch,Hrs,
+AmazonES,us-east-1,HeavyUsage:r5.4xlarge.search,Hrs,
+AmazonES,us-east-1,HeavyUsage:r4.xlarge.elasticsearch,Hrs,
+AmazonES,us-west-1,USW1-HeavyUsage:m5.large.elasticsearch,Hrs,
+AmazonEC2,us-east-1,BoxUsage:c6i.large,Hrs,2
+AmazonES,us-west-2,USW2-HeavyUsage:c5.2xlarge.elasticsearch,Hrs,
+AmazonES,us-east-1,HeavyUsage:r5.2xlarge.elasticsearch,Hrs,
+AmazonES,us-east-1,HeavyUsage:m5.large.elasticsearch,Hrs,
+AmazonES,us-east-1,HeavyUsage:c5.xlarge.search,Hrs,
+AmazonES,us-west-2,USW2-HeavyUsage:c5.9xlarge.elasticsearch,Hrs,
+AmazonES,eu-central-1,EUC1-HeavyUsage:r5.4xlarge.search,Hrs,
+AmazonES,us-east-1,HeavyUsage:r5.xlarge.elasticsearch,Hrs,
+AmazonEC2,us-east-1,BoxUsage:m6a.xlarge,Hrs,4
+AmazonES,us-west-2,USW2-HeavyUsage:i3.8xlarge.elasticsearch,Hrs,
+AmazonES,ap-southeast-2,APS2-HeavyUsage:i3.xlarge.elasticsearch,Hrs,
+AmazonEC2,us-west-2,USW2-BoxUsage:m6a.large,Hrs,2
+AmazonEC2,us-west-2,USW2-BoxUsage:c6i.large,Hrs,2
+AmazonES,eu-west-1,EU-HeavyUsage:m5.2xlarge.elasticsearch,Hrs,
+AmazonES,us-west-1,USW1-HeavyUsage:m5.2xlarge.elasticsearch,Hrs,
+AmazonES,us-east-1,HeavyUsage:m5.4xlarge.elasticsearch,Hrs,
+AmazonES,eu-west-1,EU-HeavyUsage:c5.9xlarge.elasticsearch,Hrs,
+AmazonES,us-east-1,HeavyUsage:t3.medium.elasticsearch,Hrs,
+AmazonES,eu-west-1,EU-HeavyUsage:c5.2xlarge.elasticsearch,Hrs,
+AmazonES,us-west-2,USW2-HeavyUsage:r5.xlarge.elasticsearch,Hrs,
+AmazonES,us-east-1,HeavyUsage:c5.xlarge.elasticsearch,Hrs,
+AmazonES,us-west-2,USW2-HeavyUsage:c5.xlarge.search,Hrs,
+AmazonES,us-west-2,USW2-HeavyUsage:c5.large.elasticsearch,Hrs,
+AmazonES,ap-southeast-2,APS2-HeavyUsage:r5.2xlarge.elasticsearch,Hrs,
+AmazonES,ap-southeast-1,APS1-HeavyUsage:c5.9xlarge.elasticsearch,Hrs,
+AmazonES,us-west-2,USW2-HeavyUsage:c5.xlarge.elasticsearch,Hrs,
+AmazonEC2,us-west-2,USW2-BoxUsage:g5.xlarge,Hrs,4
+AmazonES,eu-west-1,EU-HeavyUsage:c5.xlarge.elasticsearch,Hrs,
+AmazonES,us-east-1,HeavyUsage:c5.large.elasticsearch,Hrs,
+AmazonES,us-west-2,USW2-HeavyUsage:i3.2xlarge.elasticsearch,Hrs,
+AmazonES,us-east-1,HeavyUsage:c5.2xlarge.elasticsearch,Hrs,
+AmazonES,us-west-2,USW2-HeavyUsage:c5.large.search,Hrs,
+AmazonES,us-west-2,USW2-HeavyUsage:i3.large.elasticsearch,Hrs,
+AmazonES,us-east-1,HeavyUsage:m6g.xlarge.elasticsearch,Hrs,
+AmazonES,us-west-1,USW1-HeavyUsage:m5.xlarge.elasticsearch,Hrs,
+AmazonEC2,us-east-1,SpotUsage:c6i.xlarge,Hrs,4
+AmazonEC2,ap-southeast-2,APS2-BoxUsage:c6i.2xlarge,Hrs,8
+AmazonES,us-west-2,USW2-HeavyUsage:r5.2xlarge.elasticsearch,Hrs,
+AmazonES,eu-central-1,EUC1-HeavyUsage:m5.xlarge.elasticsearch,Hrs,
+AmazonEC2,eu-west-1,EU-BoxUsage:m6a.large,Hrs,2
+AmazonES,us-east-1,HeavyUsage:c5.9xlarge.elasticsearch,Hrs,
+AmazonES,us-west-2,USW2-HeavyUsage:m5.large.elasticsearch,Hrs,
+AmazonES,us-west-2,USW2-HeavyUsage:i3.xlarge.elasticsearch,Hrs,
+AmazonES,ap-southeast-2,APS2-HeavyUsage:c5.xlarge.search,Hrs,
+AmazonES,ap-southeast-1,APS1-HeavyUsage:t3.medium.elasticsearch,Hrs,
+AmazonES,eu-central-1,EUC1-HeavyUsage:t3.medium.elasticsearch,Hrs,
+AmazonEC2,us-east-1,BoxUsage:m6a.large,Hrs,2
+AmazonES,us-east-1,HeavyUsage:m4.xlarge.elasticsearch,Hrs,
+AmazonES,us-west-2,USW2-HeavyUsage:m5.xlarge.elasticsearch,Hrs,
+AmazonES,us-east-1,HeavyUsage:m5.xlarge.elasticsearch,Hrs,
+AmazonES,us-west-2,USW2-HeavyUsage:i3.4xlarge.elasticsearch,Hrs,
+AmazonEC2,us-west-2,USW2-BoxUsage:m6a.xlarge,Hrs,4
+AmazonES,us-west-2,USW2-HeavyUsage:i3.16xlarge.elasticsearch,Hrs,
+AmazonES,ap-southeast-2,APS2-HeavyUsage:r5.2xlarge.search,Hrs,
+AmazonES,us-east-1,HeavyUsage:i3.2xlarge.elasticsearch,Hrs,
+AmazonES,us-west-2,USW2-HeavyUsage:r5.2xlarge.search,Hrs,
+AmazonES,eu-central-1,EUC1-HeavyUsage:m5.2xlarge.elasticsearch,Hrs,
+AmazonEC2,us-east-1,BoxUsage:m6a.2xlarge,Hrs,8
+AmazonES,us-west-2,USW2-HeavyUsage:i3.8xlarge.search,Hrs,
+AmazonEC2,us-east-1,BoxUsage:m6a.4xlarge,Hrs,16
+AmazonES,ap-southeast-2,APS2-HeavyUsage:c5.9xlarge.elasticsearch,Hrs,
+AmazonEC2,us-west-2,USW2-BoxUsage:c6i.2xlarge,Hrs,8
+AmazonES,ap-southeast-1,APS1-HeavyUsage:c5.xlarge.elasticsearch,Hrs,
+AmazonES,ap-southeast-2,APS2-HeavyUsage:c5.2xlarge.elasticsearch,Hrs,
+AmazonES,eu-west-1,EU-HeavyUsage:r5.4xlarge.search,Hrs,
+AmazonEC2,us-east-1,BoxUsage:c6i.4xlarge,Hrs,16
+AmazonES,us-east-1,HeavyUsage:r6g.4xlarge.elasticsearch,Hrs,
+AmazonES,us-east-1,HeavyUsage:r5.4xlarge.elasticsearch,Hrs,
+AmazonEC2,ap-southeast-2,APS2-BoxUsage:c6i.large,Hrs,2
+AmazonES,ap-southeast-1,APS1-HeavyUsage:c5.xlarge.search,Hrs,
+AmazonES,us-east-1,HeavyUsage:c6g.large.elasticsearch,Hrs,
+AmazonES,ap-southeast-1,APS1-HeavyUsage:i3.xlarge.elasticsearch,Hrs,
+AmazonES,eu-west-1,EU-HeavyUsage:c5.xlarge.search,Hrs,
+AmazonES,ap-southeast-2,APS2-HeavyUsage:c5.xlarge.elasticsearch,Hrs,
+AmazonES,ap-southeast-1,APS1-HeavyUsage:r5.2xlarge.search,Hrs,
+AmazonES,ap-southeast-2,APS2-HeavyUsage:t3.medium.elasticsearch,Hrs,
+AmazonES,us-west-2,USW2-HeavyUsage:m5.2xlarge.elasticsearch,Hrs,
+AmazonES,us-east-1,HeavyUsage:i3.xlarge.elasticsearch,Hrs,
+AmazonES,eu-west-1,EU-HeavyUsage:i3.xlarge.elasticsearch,Hrs,
+AmazonES,us-west-2,USW2-HeavyUsage:r5.4xlarge.search,Hrs,
+AmazonES,us-west-2,USW2-HeavyUsage:r5.xlarge.search,Hrs,
+AmazonES,us-west-2,USW2-HeavyUsage:t3.medium.elasticsearch,Hrs,
+AmazonES,us-east-1,HeavyUsage:m4.large.elasticsearch,Hrs,
+AmazonES,us-east-1,HeavyUsage:i3.8xlarge.elasticsearch,Hrs,
+AmazonES,us-east-1,HeavyUsage:m6g.large.elasticsearch,Hrs,
+AmazonES,eu-west-1,EU-HeavyUsage:m5.xlarge.elasticsearch,Hrs,
+AmazonES,ap-southeast-2,APS2-HeavyUsage:m5.large.elasticsearch,Hrs,
+
+### To Reproduce
+
+Use the list above and run:
+
+```
+cd ./cloud-carbon-footprint/packages/cli
+yarn run create-lookup-table --awsInput input.csv
+````
+
+
+© 2021 Thoughtworks, Inc.","[maintainer] ccasher, 2022-01-04:
+Thanks for submitting this issue! We will add it to our project board to work on.
+
+---
+
+[maintainer] ccasher, 2022-01-12:
+Hi Mike, this should be updated and fixed now with our latest release!",
+cloud-carbon-footprint/cloud-carbon-footprint,179,https://github.com/cloud-carbon-footprint/cloud-carbon-footprint/issues/179,Update AWS section of README.md on how to use CloudFormation templates to automate the creation of IAM and Athena roles,,,,
+cloud-carbon-footprint/cloud-carbon-footprint,1211,https://github.com/cloud-carbon-footprint/cloud-carbon-footprint/issues/1211,Allow config for specifying accounts for AWS and GCP,help wanted,"Currently there is no way to filter out accounts when populating the cache. Therefore all accounts in the billing/usage reports are visible in the CCF dashboard.  
+
+## Feature Suggestion
+Use a config value to filter out accounts and prevent them being added to the cache. 
+
+**Describe the solution you'd like**
+Use either existing AWS_ACCOUNTS, AZURE_SUBSCRIPTIONS & GCP_PROJECTS config values to filter out or add new filtering config values 
+
+**Describe alternatives you've considered**
+currently manually remove the unwanted accounts from the mongodb cache but there is no way to currently filter out the recommendations of undesired accounts","[maintainer] 4upz, 2023-08-16:
+Hi @jhowlett-scottlogic thanks for opening this issue! 
+
+We actually do have some existing methods for filtering accounts. When requesting fresh estimates, we currently have in place a method for specifying a subset of Azure subscriptions to query. You can check out the [Specifying Subscriptions ](https://www.cloudcarbonfootprint.org/docs/performance-considerations#specifying-subscriptions) config for more information. We are still working on similar functionality for the other cloud providers. If this is something you'd be willing to take on in contributing, we'd be happy to provide support.
+
+When fetching cached estimates, account filtering is available for all cloud providers. Check out the accounts parameter of the [Filtering Estimates ](https://www.cloudcarbonfootprint.org/docs/data-persistence-and-caching#filtering-estimates)section of the MongoDB storage docs. There is a caveat that it is only available for MongoDB caching method. 
+
+Let us know if either of these fit your use case. Otherwise, I'd be happy to chat about options to enhance it -- especially for expanding filtering of pre-cached data!
+
+---
+
+[external] jhowlett-scottlogic, 2023-08-17:
+Hi @4upz, thanks for getting back to me. 
+
+The Azure version is exactly what I am looking for on all cloud providers. It is good that there is already this functionality in place, theoretically making the filtering addition to AWS & GCP much easier. 
+
+I am using the client therefore the mongodb filtering is unfortunately not applicable in my scenario. Even if i did use the api it wouldn't solve the problem that I do not want some accounts stored in the cache due to data sensitivity issues and therefore the ability to not store the unwanted accounts int eh first place would be best.
+
+At this moment I do not have the capacity to work on it but i will comment on this issue if i gain some free time to do so.
+
+---
+
+[maintainer] 4upz, 2023-08-17:
+@jhowlett-scottlogic No worries at all! I'm glad the Azure configuration is what you're looking for. In the meantime, we'll add this as a task to our backlog for implementing for GCP and AWS. I'll edit the title of this issue to reflect that as well. If you get some free bandwidth before we're able to get to it, feel free to leave a comment and let us know!
+
+---
+
+[external] CodeMartian, 2023-09-07:
+I am happy to pick up this issue.
+
+---
+
+[contributor] mgriffin-scottlogic, 2024-01-23:
+Just wondering if there is any update on the progress of this issue?
+
+---
+
+[maintainer] 4upz, 2024-01-29:
+@mgriffin-scottlogic Apologies for the delay, we are working on this and hoping to have it ready by our first release of February",
+cloud-carbon-footprint/cloud-carbon-footprint,798,https://github.com/cloud-carbon-footprint/cloud-carbon-footprint/issues/798,Update .env-templates across packages with new config values,,"Cross reference file with all existing config options and make sure the .env templates and microsite config glossary and 1password vault reflect updates
+
+https://www.cloudcarbonfootprint.org/docs/configurations-glossary
+
+- separating mongo vars from others. ensure proper use of these vars",,
+cloud-carbon-footprint/cloud-carbon-footprint,1017,https://github.com/cloud-carbon-footprint/cloud-carbon-footprint/issues/1017,Standardizing usage units in Lookup Table,,"'- Remove usageUnit column in LUT output
+- Add documentation that clarifies that LUT coefficients should be treated as hourly units
+
+Originated from this Google Group discussion: https://groups.google.com/g/cloud-carbon-footprint/c/xfXD0s_THYg","[external] HankLeo, 2024-10-17:
+@4upz 
+Thanks for the maintenance of this LUT function. But I'm just a little bit confused about the mentioning of the MD:
+For each service categorization, here are the standard usage units that the lookup table results represent and how you should multiply your usage amount:
+- Compute: _Hours_
+- Storage: _Terabyte-hours_
+- Memory: _Gigabyte-hours_
+- Networking: _Gigabytes_
+
+So how should I use the usageAmount to multiply the LUT output? For example:
+I have such usage data:
+| product_region    | line_item_product_code | line_item_usage_type | pricing_unit | line_item_line_item_type | line_item_usage_amount
+| -------- | ------- | -------- | ------- | -------- | ------- |
+| us-west-2 | AmazonS3 | USW2-TimedStorage-ByteHrs | GB-Hours | Usage | 0.689
+
+In this case, should I use 0.689 * lookupTableOutput.kilowattHours? Or 0.689 / 1000 * lookupTableOutput.kilowattHours? I want to know whether I need convert the usageAmount to TB-Hours again.
+
+And I suppose the lookupTableOutput.co2e is in MT, but not KG, am I right?",
+cloud-carbon-footprint/cloud-carbon-footprint,402,https://github.com/cloud-carbon-footprint/cloud-carbon-footprint/issues/402,Allow access to given page via direct URL,,"**Context**
+
+We found that trying to access the recommendations page via the URL directly does not work. We would like to fix this.
+
+**A/C's**
+- [x] When I type in the url for the recommendations page to the search bar, I am taken to the recommendations page",,
+cloud-carbon-footprint/cloud-carbon-footprint,1142,https://github.com/cloud-carbon-footprint/cloud-carbon-footprint/issues/1142,Remove CommonJS Dependencies from Create-App,help wanted,Fix to support modern ESM packages without breaking the executable function. See PR #1106 for more,,
+cloud-carbon-footprint/cloud-carbon-footprint,703,https://github.com/cloud-carbon-footprint/cloud-carbon-footprint/issues/703,Unable to run with mock data after Create App,bug,"**Describe the issue**
+Run `yarn start-with-mock-data`
+
+It seems to lauch ok,  I get a couple of Deprecation warnings (onAfterSetupMiddleware option is deprecated).
+It then gets to ""starting the development server..."" and seems top hang. I can't access it from a webpage  and get ERR_CONNECTION_REFUSED.
+
+**A/C's**
+- [ ] Try to reproduce issue `run_with_mock_data`
+- [ ] Consider if templates are not up to date
+
+**Expected Behavior**
+- [ ] I should be able to install with create-app and run `run_with_mock_data` and see an app spun up with sample data","[maintainer] dtoakley, 2022-02-14:
+We should test again after a release, but this [commit](https://github.com/cloud-carbon-footprint/cloud-carbon-footprint/commit/aed91d0ec33a78bb64f1a93f93cdb2c578fc5e8a) should fix the compilation errors.",
+cloud-carbon-footprint/cloud-carbon-footprint,575,https://github.com/cloud-carbon-footprint/cloud-carbon-footprint/issues/575,Cache produces different data depending on which page is loaded first,,"### Preflight Checklist
+
+<!-- Please ensure you've completed the following steps by replacing [ ] with [x]-->
+
+- [x] I have read the [Contributing Guidelines](https://github.com/cloud-carbon-footprint/cloud-carbon-footprint/blob/trunk/CONTRIBUTING.md) for this project.
+- [x] I have searched the issue tracker for an issue that matches the one I want to file, without success.
+
+### Issue Details
+
+- **Operating System:**
+  - macos 11.6
+- **Browser:**
+  - Chrome
+
+### Expected Behavior
+
+When loading Recommendations, the data is always the same on the same day.
+
+### Actual Behavior
+
+Recommendations will sometimes produce different values depending on the order in which you view pages.
+
+### To Reproduce
+
+If you load Recommendations with an empty cache, then load the main page, then Recommendations again, the last 30 day total card changes values.
+
+### Screenshots
+When I deleted the cache and reloaded Recommendations, this is what I saw:
+![First](https://user-images.githubusercontent.com/92883874/140812443-fed07ba5-5c65-4963-80e1-190b64e328cd.png)
+
+After navigating to the main page and back, this is what I saw:
+![Second](https://user-images.githubusercontent.com/92883874/140812451-fc66768b-c4f5-4e60-b68c-ccf78bed129b.png)","[external] ghost, 2021-11-08:
+I believe this is what's happening:
+
+1. Recommendations asks for now minus a month (10/8 to 11/8).
+2. Cache doesn't have 10/8 readings.
+3. Monthly grouping causes 10/8 readings to have start dates of 10/1.
+4. Cache inserts new 10/8 readings with 10/1 start dates into 10/1 cache, skewing old 10/1 readings.
+
+One way to address this is to adjust our requests to match the grouping. If you request 10/8 to 11/8, the API asks for readings from 10/1 to 12/1 (inclusive/exclusive).
+
+Another option is to abandon the use of the cache for Recommendations altogether.",
+cloud-carbon-footprint/cloud-carbon-footprint,365,https://github.com/cloud-carbon-footprint/cloud-carbon-footprint/issues/365,Mock Data is duplicating GCP data into AWS,bug; good first issue; seeking contributor,"Currently, when running the app with `yarn start-with-mock-data` then looking at all of the accounts in the filter dropdown, you can see that all of the GCP account names are being duplicated as accounts in the AWS section. This causes some adverse functionality when trying to select/deselect these accounts from the account filter menu due to the keys (account names) being used twice in the list of options.
+
+**Expected behavior**
+- [ ] When I run the app with mock data, I should see only AWS accounts in the AWS section of the accounts dropdown at the top of the page
+- [ ] When I run the app with mock data, I should see GCP accounts *only* in the GCP section of the accounts dropdown at the top of the page
+
+**Current Behavior**
+![Screen Shot 2021-07-02 at 12 48 46 PM](https://user-images.githubusercontent.com/81026458/124306089-efec7c00-db33-11eb-9cf5-c0f16d5fff33.png)
+![Screen Shot 2021-07-02 at 12 48 57 PM](https://user-images.githubusercontent.com/81026458/124306099-f24ed600-db33-11eb-930a-1322d3dbe4b4.png)","[external] cfellin1, 2021-07-19:
+Hello! I am a new contributor, and I can contribute a fix for this.
+
+---
+
+[external] cfellin1, 2021-07-19:
+https://github.com/cloud-carbon-footprint/cloud-carbon-footprint/pull/381",
+cloud-carbon-footprint/cloud-carbon-footprint,954,https://github.com/cloud-carbon-footprint/cloud-carbon-footprint/issues/954,Incorrect package name in README files,,"### Preflight Checklist
+
+- [x] I have read the [Contributing Guidelines](https://github.com/cloud-carbon-footprint/cloud-carbon-footprint/blob/trunk/CONTRIBUTING.md) for this project.
+- [x] I have searched the issue tracker for an issue that matches the one I want to file, without success.
+
+### Issue Details
+
+Incorrect package name in README file heading. Issue found in below files
+
+- packages/aws/README.md
+- packages/azure/README.md
+- packages/common/README.md
+- packages/gcp/README.md
+
+
+### Expected Behavior
+
+Package name mentioned in the title of the readme file should be correctly pointing to the respective package name.
+
+example: 
+The title in `packages/aws/README.md#1`  should be `# @cloud-carbon-footprint/aws`
+
+
+
+
+### Actual Behavior
+
+Package name mentioned in the title of the readme file was wrongly pointing to the 'core' package.
+
+example: 
+The title in `packages/aws/README.md#1`  was pointing to  `# @cloud-carbon-footprint/core`
+
+
+
+### To Reproduce
+
+
+check below files
+
+- packages/aws/README.md
+- packages/azure/README.md
+- packages/common/README.md
+- packages/gcp/README.md
+
+-->
+
+### Screenshots
+
+<img width=""826"" alt=""image"" src=""https://user-images.githubusercontent.com/501794/198508886-f9724725-c3b5-4f2d-9022-dc4376a39461.png"">
+
+
+
+© 2021 Thoughtworks, Inc.","[maintainer] 4upz, 2022-11-02:
+Fixed with PR https://github.com/cloud-carbon-footprint/cloud-carbon-footprint/pull/955
+
+Thanks again for catching this! @gbhasha",
+cloud-carbon-footprint/cloud-carbon-footprint,774,https://github.com/cloud-carbon-footprint/cloud-carbon-footprint/issues/774,On prem input data includes option to use usage hours and date ranges,,"Based on our ongoing collaborations, we are deciding to refactor our approach to require an actual input for usageHours instead of calculating them from the start and end date.
+
+The code base will need to be refactored to use the start and end dates as the date range requested rather than calculating usage hours.
+
+{
+    ""agent_uuid"": str, PK
+    ""agent_name"": str,
+    ""agent_memory"": int,
+    ""agent_cpu"": str,
+    ""agent_cores"": str,
+    ""agent_location"": {
+        ""lat"": int,
+        ""long"": int,
+        ""country"": str,
+        ""state"": str,
+        ""region"": str
+    },
+    ""agent_daily_uptime"": 18,
+    ""agent_weekly_uptime"": 1,
+    ""agent_monthly_uptime"": 2,
+    ""agent_uptime_detail"": [
+        ""utc_data"",
+        ""utc_data"",
+        ""utc_data""
+    ]
+
+}",,
